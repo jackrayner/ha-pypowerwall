@@ -66,6 +66,7 @@ def make_fake_pw(**overrides) -> MagicMock:
     }
     pw.home.side_effect = lambda verbose=False, m=home_meter: m if verbose else m["instant_power"]
     pw.temps.return_value = overrides.get("temps", {"TETHC--1": 25.0})
+    pw.vitals.return_value = overrides.get("vitals")
     pw.alerts.return_value = overrides.get("alerts", [])
     pw.get_grid_charging.return_value = overrides.get("grid_charging", True)
     pw.get_grid_export.return_value = overrides.get("grid_export", "battery_ok")
