@@ -214,11 +214,14 @@
     }
   },
   "exceptions": {
-    "battery_dispatch_target_required": {
+    "target_required": {
       "message": "Select a config entry because more than one TEDAPI v1r entry is loaded."
     },
-    "battery_dispatch_invalid_target": {
+    "invalid_target": {
       "message": "The selected config entry is not a loaded TEDAPI v1r entry."
+    },
+    "battery_dispatch_invalid": {
+      "message": "The battery command was rejected as invalid: {error}"
     },
     "battery_dispatch_failed": {
       "message": "The battery command was not acknowledged. Check the pypowerwall logs for connection, firmware support, or gateway rejection details."
@@ -231,11 +234,11 @@
       "fields": {
         "config_entry_id": {
           "name": "Config entry",
-          "description": "The loaded TEDAPI v1r entry to control. Required when more than one is loaded."
+          "description": "The loaded TEDAPI v1r entry to control; other connection types are rejected. Required when more than one v1r entry is loaded."
         },
         "power_watts": {
           "name": "Battery power",
-          "description": "Requested watts: positive discharges, negative charges, and zero holds zero battery power (it does not resume normal operation). The gateway may reject values that exceed its power limits."
+          "description": "Requested watts from -50000 to 50000: positive discharges, negative charges, and zero holds zero battery power (it does not resume normal operation). The gateway may reject values that exceed its power limits."
         },
         "duration_seconds": {
           "name": "Duration",
@@ -249,7 +252,7 @@
       "fields": {
         "config_entry_id": {
           "name": "Config entry",
-          "description": "The loaded TEDAPI v1r entry to control. Required when more than one is loaded."
+          "description": "The loaded TEDAPI v1r entry to control; other connection types are rejected. Required when more than one v1r entry is loaded."
         }
       }
     },
@@ -257,6 +260,10 @@
       "name": "Schedule max backup",
       "description": "Starts a manual backup event (storm watch / max backup mode), maximizing the battery reserve for a fixed duration. Requires TEDAPI v1r LAN mode.",
       "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The loaded TEDAPI v1r entry to control; other connection types are rejected. Required when more than one v1r entry is loaded."
+        },
         "duration_seconds": {
           "name": "Duration",
           "description": "How long the max backup event should run, in seconds. Defaults to 7200 (2 hours)."
@@ -265,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Cancel max backup",
-      "description": "Cancels the current manual backup event (storm watch / max backup mode) started by schedule_max_backup. Requires TEDAPI v1r LAN mode."
+      "description": "Cancels the current manual backup event (storm watch / max backup mode) started by schedule_max_backup. Requires TEDAPI v1r LAN mode.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The loaded TEDAPI v1r entry to control; other connection types are rejected. Required when more than one v1r entry is loaded."
+        }
+      }
     }
   }
 }

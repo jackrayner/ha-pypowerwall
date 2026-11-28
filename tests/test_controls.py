@@ -30,6 +30,15 @@ V1R_ENTRY_DATA = {
 }
 
 
+V1R_SERVICE_DATA = {
+    "schedule_max_backup": {"duration_seconds": 1800},
+    "cancel_max_backup": {},
+    "dispatch_battery_power": {"power_watts": 1000, "duration_seconds": 30},
+    "resume_battery_operation": {},
+}
+V1R_SERVICES = list(V1R_SERVICE_DATA)
+
+
 def _entity_id(hass: HomeAssistant, platform: str, unique_id: str) -> str:
     registry = er.async_get(hass)
     entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{DIN}_{unique_id}")
@@ -207,8 +216,8 @@ async def test_two_v1r_entries_unloading_one_keeps_services_for_the_other(
     assert hass.services.has_service(DOMAIN, "schedule_max_backup")
     assert hass.services.has_service(DOMAIN, "cancel_max_backup")
 
-    # Unload entry_b -- the most-recently-set-up entry, i.e. the one the services
-    # currently target. Entry_a is still loaded, so the services must survive.
+    # Unload entry_b. Entry_a is still loaded, so the services must survive and
+    # fall back to it as the sole remaining v1r entry.
     assert await hass.config_entries.async_unload(entry_b.entry_id)
     await hass.async_block_till_done()
 
@@ -258,6 +267,7 @@ async def test_dispatch_battery_power_returns_ack_and_refreshes(hass, power, dur
     assert type(pw.dispatch_battery_power.call_args.args[1]) is int
     pw.resume_battery_operation.assert_not_called()
     assert response == {"power_watts": power, "duration_seconds": duration}
+    assert type(response["power_watts"]) is float
     assert hass.states.get(_entity_id(hass, "sensor", "battery_power")).state == "321"
     pw.set_reserve.assert_not_called()
     pw.set_mode.assert_not_called()
@@ -281,6 +291,9 @@ async def test_dispatch_battery_power_returns_ack_and_refreshes(hass, power, dur
                 float("inf"),
                 -float("inf"),
                 10**1000,
+                10**300,
+                50_000.5,
+                -50_001,
             )
         ),
         *(
@@ -344,8 +357,81 @@ async def test_battery_dispatch_services_are_v1r_only(hass, data):
     assert not hass.services.has_service(DOMAIN, "resume_battery_operation")
 
 
-@pytest.mark.parametrize("service", ["dispatch_battery_power", "resume_battery_operation"])
-async def test_battery_dispatch_target_selection_and_unload(hass, service):
+@pytest.mark.parametrize("power", [-50_000, 50_000])
+async def test_dispatch_accepts_power_limit(hass, power):
+    pw = make_fake_pw()
+    await _setup_entry(hass, pw, V1R_ENTRY_DATA)
+    await hass.services.async_call(
+        DOMAIN,
+        "dispatch_battery_power",
+        {"power_watts": power, "duration_seconds": 30},
+        blocking=True,
+    )
+    pw.dispatch_battery_power.assert_called_once_with(power, 30)
+
+
+async def test_library_validation_error_is_reported_as_invalid_input(hass, caplog):
+    pw = make_fake_pw()
+    entry = await _setup_entry(hass, pw, V1R_ENTRY_DATA)
+    pw.dispatch_battery_power.side_effect = ValueError("duration_seconds too long")
+    with patch.object(
+        entry.runtime_data, "async_request_refresh", new_callable=AsyncMock
+    ) as refresh:
+        with pytest.raises(ServiceValidationError) as error:
+            await hass.services.async_call(
+                DOMAIN,
+                "dispatch_battery_power",
+                {"power_watts": 1000, "duration_seconds": 30},
+                blocking=True,
+            )
+        refresh.assert_not_called()
+    assert error.value.translation_key == "battery_dispatch_invalid"
+    assert error.value.translation_placeholders == {"error": "duration_seconds too long"}
+    assert "Powerwall action dispatch_battery_power failed" not in caplog.text
+
+
+async def test_resume_value_error_is_reported_as_failure(hass):
+    pw = make_fake_pw()
+    await _setup_entry(hass, pw, V1R_ENTRY_DATA)
+    pw.resume_battery_operation.side_effect = ValueError("bad response")
+    with pytest.raises(HomeAssistantError) as error:
+        await hass.services.async_call(DOMAIN, "resume_battery_operation", {}, blocking=True)
+    assert not isinstance(error.value, ServiceValidationError)
+    assert error.value.translation_key == "battery_dispatch_failed"
+
+
+@pytest.mark.parametrize("service", V1R_SERVICES)
+async def test_empty_config_entry_id_uses_sole_entry(hass, service):
+    pw = make_fake_pw()
+    await _setup_entry(hass, pw, V1R_ENTRY_DATA)
+    await hass.services.async_call(
+        DOMAIN, service, V1R_SERVICE_DATA[service] | {"config_entry_id": ""}, blocking=True
+    )
+    getattr(pw, service).assert_called_once()
+
+
+@pytest.mark.parametrize("service", V1R_SERVICES)
+async def test_non_v1r_target_is_rejected(hass, service):
+    pw = make_fake_pw()
+    await _setup_entry(hass, pw, V1R_ENTRY_DATA)
+    cloud_entry = MockConfigEntry(domain=DOMAIN, unique_id="CLOUD", data=CLOUD_ENTRY_DATA)
+    cloud_entry.add_to_hass(hass)
+    with patch(CONNECT_TARGET, return_value=make_fake_pw(din="CLOUD")):
+        assert await hass.config_entries.async_setup(cloud_entry.entry_id)
+        await hass.async_block_till_done()
+    with pytest.raises(ServiceValidationError) as error:
+        await hass.services.async_call(
+            DOMAIN,
+            service,
+            V1R_SERVICE_DATA[service] | {"config_entry_id": cloud_entry.entry_id},
+            blocking=True,
+        )
+    assert error.value.translation_key == "invalid_target"
+    getattr(pw, service).assert_not_called()
+
+
+@pytest.mark.parametrize("service", V1R_SERVICES)
+async def test_v1r_target_selection_and_unload(hass, service):
     pw_a, pw_b = make_fake_pw(), make_fake_pw(din="SECOND_DIN")
     entry_a = await _setup_entry(hass, pw_a, V1R_ENTRY_DATA)
     entry_b = MockConfigEntry(domain=DOMAIN, unique_id="SECOND_DIN", data=V1R_ENTRY_DATA)
@@ -354,12 +440,10 @@ async def test_battery_dispatch_target_selection_and_unload(hass, service):
         assert await hass.config_entries.async_setup(entry_b.entry_id)
         await hass.async_block_till_done()
 
-    data = (
-        {"power_watts": 1000, "duration_seconds": 30} if service == "dispatch_battery_power" else {}
-    )
+    data = V1R_SERVICE_DATA[service]
     for target, translation_key in (
-        ({}, "battery_dispatch_target_required"),
-        ({"config_entry_id": "missing"}, "battery_dispatch_invalid_target"),
+        ({}, "target_required"),
+        ({"config_entry_id": "missing"}, "invalid_target"),
     ):
         with pytest.raises(ServiceValidationError) as error:
             await hass.services.async_call(DOMAIN, service, data | target, blocking=True)
@@ -384,8 +468,8 @@ async def test_battery_dispatch_target_selection_and_unload(hass, service):
 
     assert await hass.config_entries.async_unload(entry_b.entry_id)
     await hass.async_block_till_done()
-    assert not hass.services.has_service(DOMAIN, "dispatch_battery_power")
-    assert not hass.services.has_service(DOMAIN, "resume_battery_operation")
+    for name in V1R_SERVICES:
+        assert not hass.services.has_service(DOMAIN, name)
 
 
 async def test_v1r_grid_charging_switch_writes_through(hass: HomeAssistant) -> None:

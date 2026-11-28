@@ -84,3 +84,6 @@ SERVICE_RESUME_BATTERY_OPERATION = "resume_battery_operation"
 ATTR_DURATION_SECONDS = "duration_seconds"
 ATTR_POWER_WATTS = "power_watts"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
+# Comfortably above the largest Powerwall system (~50 kW across stacked units);
+# catches unit mistakes like a kW value multiplied by 1000 twice.
+MAX_DISPATCH_POWER_WATTS = 50_000
