@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.14.1...0.15.0) (2026-11-28)
+
+
+### Features
+
+* add timed battery dispatch actions for TEDAPI v1r ([f29f383](https://github.com/jackrayner/ha-pypowerwall/commit/f29f3838d0b6b0b2b5f83772745adb8213c643f0))
+
+
+### Bug Fixes
+
+* harden v1r battery dispatch and unify v1r service targeting ([f70e30a](https://github.com/jackrayner/ha-pypowerwall/commit/f70e30a80fa0ca3c54ecd60532e605a168f26f01))
+* harden v1r battery dispatch and unify v1r service targeting ([4b4e522](https://github.com/jackrayner/ha-pypowerwall/commit/4b4e522bfc684d7b4a539126ee6e8ce8fe385546))
+* **i18n:** fill in missing translations for every locale ([cc77140](https://github.com/jackrayner/ha-pypowerwall/commit/cc77140ee6e1fb67e7e37353a5135aac28c21e83))
+
 ## [0.14.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.14.0...0.14.1) (2026-11-26)
 
 
