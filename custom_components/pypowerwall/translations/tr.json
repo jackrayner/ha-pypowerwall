@@ -78,12 +78,14 @@
         "data": {
           "host": "Sunucu",
           "gw_pwd": "Ağ geçidi şifresi",
+          "password": "Müşteri şifresi (isteğe bağlı)",
           "rsa_key_path": "RSA özel anahtar yolu",
           "wifi_host": "WiFi yedek sunucusu (isteğe bağlı)"
         },
         "data_description": {
           "host": "Powerwall ağ geçidinin ana bilgisayar adı veya IP adresi",
           "gw_pwd": "QR etiketinde yazılı tam ağ geçidi Wi-Fi şifresi",
+          "password": "Müşteri şifresi. Atlanırsa ağ geçidi şifresinin son 5 karakteri kullanılır",
           "rsa_key_path": "`python -m pypowerwall register` tarafından üretilen RSA-4096 özel anahtar PEM dosyasının yolu",
           "wifi_host": "Yedek olarak kullanılacak alternatif WiFi TEDAPI sunucusu"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Bu dizinde .pypowerwall.auth (Cloud) veya .pypowerwall.fleetapi (FleetAPI) dosyası bulunamadı. Yolu Home Assistant'ın gördüğü şekilde girin, örneğin /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant bu dizine yazamıyor. Yenilenen Tesla belirteçlerini kaydetmek için yazma erişimi gerekir.",
       "cannot_connect": "Bağlanılamadı. Bağlantı bilgilerini kontrol edip tekrar deneyin.",
+      "missing_password": "Ağ geçidi şifresini, müşteri şifresini veya ikisini birden girin.",
+      "rsa_key_not_found": "Bu yolda dosya bulunamadı. RSA özel anahtarının yolunu Home Assistant'ın gördüğü şekliyle girin, örneğin /config/tedapi_rsa_private.pem.",
       "unknown": "Beklenmeyen hata"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Bataryadan çıkan güç" },
       "battery_energy_imported": { "name": "Şarj edilen batarya enerjisi" },
       "battery_energy_exported": { "name": "Deşarj edilen batarya enerjisi" },
+      "grid_energy_imported": { "name": "Şebekeden alınan enerji" },
+      "grid_energy_exported": { "name": "Şebekeye verilen enerji" },
+      "solar_energy_exported": { "name": "Üretilen güneş enerjisi" },
+      "home_energy_imported": { "name": "Tüketilen ev enerjisi" },
       "battery_import_energy": { "name": "Batarya giriş enerjisi (tahmini)" },
       "battery_export_energy": { "name": "Batarya çıkış enerjisi (tahmini)" },
       "grid_import_energy": { "name": "Şebeke giriş enerjisi (tahmini)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Şebekeye yeniden bağlan" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Birden fazla TEDAPI v1r girişi yüklü olduğundan bir yapılandırma girişi seçin."
+    },
+    "invalid_target": {
+      "message": "Seçilen yapılandırma girişi yüklü bir TEDAPI v1r girişi değil."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Batarya komutu geçersiz olduğu için reddedildi: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Batarya komutu onaylanmadı. Bağlantı, donanım yazılımı desteği veya ağ geçidi reddi ayrıntıları için pypowerwall günlüklerini kontrol edin."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Batarya gücünü gönder",
+      "description": "Kendi sorumluluğunuzda kullanın: batarya gücünü doğrudan kontrol eder ve yedek rezerv ile şebekeye enerji verme ayarlarını geçersiz kılar. Şarj şebekeden enerji çekebilir ve şebekeden şarj ayarını yok sayabilir. TEDAPI v1r ve uyumlu donanım yazılımı gerektirir. Süre sona erdiğinde ağ geçidi yapılandırılmış moda geri döner. Onay, ölçülen gücü doğrulamaz; batarya gücü sensörünü kontrol edin.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Yapılandırma girişi",
+          "description": "Kontrol edilecek yüklü TEDAPI v1r girişi; diğer bağlantı türleri reddedilir. Birden fazla v1r girişi yüklü olduğunda gereklidir."
+        },
+        "power_watts": {
+          "name": "Batarya gücü",
+          "description": "-50000 ile 50000 arasında istenen watt: pozitif değer deşarj eder, negatif değer şarj eder, sıfır ise batarya gücünü sıfırda tutar (normal çalışmaya dönmez). Ağ geçidi, güç sınırlarını aşan değerleri reddedebilir."
+        },
+        "duration_seconds": {
+          "name": "Süre",
+          "description": "1 ile 86400 saniye arasında tam sayı. Ağ geçidi daha düşük bir süre sınırı uygulayabilir ve daha büyük değerleri reddedebilir. Kısa süreler kullanın ve gerektiğinde yenileyin. Yeni bir gönderim mevcut gücü ve zamanlayıcıyı değiştirir."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Batarya işletimini sürdür",
+      "description": "Batarya gönderimini erken serbest bırakır ve yapılandırılmış çalışma modunu sürdürür. TEDAPI v1r gerektirir. Manuel maksimum yedek olayını iptal etmez. Etkin gönderim yoksa da başarılı olur.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Yapılandırma girişi",
+          "description": "Kontrol edilecek yüklü TEDAPI v1r girişi; diğer bağlantı türleri reddedilir. Birden fazla v1r girişi yüklü olduğunda gereklidir."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Maksimum yedek gücü zamanla",
       "description": "Batarya rezervini belirli bir süre için en üst düzeye çıkararak manuel bir yedek güç olayı başlatır (fırtına izleme / maksimum yedek güç modu). TEDAPI v1r LAN modunu gerektirir.",
       "fields": {
+        "config_entry_id": {
+          "name": "Yapılandırma girişi",
+          "description": "Kontrol edilecek yüklü TEDAPI v1r girişi; diğer bağlantı türleri reddedilir. Birden fazla v1r girişi yüklü olduğunda gereklidir."
+        },
         "duration_seconds": {
           "name": "Süre",
           "description": "Maksimum yedek güç olayının saniye cinsinden ne kadar süreceği. Varsayılan olarak 7200 (2 saat)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Maksimum yedek gücü iptal et",
-      "description": "schedule_max_backup tarafından başlatılan mevcut manuel yedek güç olayını iptal eder (fırtına izleme / maksimum yedek güç modu). TEDAPI v1r LAN modunu gerektirir."
+      "description": "schedule_max_backup tarafından başlatılan mevcut manuel yedek güç olayını iptal eder (fırtına izleme / maksimum yedek güç modu). TEDAPI v1r LAN modunu gerektirir.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Yapılandırma girişi",
+          "description": "Kontrol edilecek yüklü TEDAPI v1r girişi; diğer bağlantı türleri reddedilir. Birden fazla v1r girişi yüklü olduğunda gereklidir."
+        }
+      }
     }
   }
 }

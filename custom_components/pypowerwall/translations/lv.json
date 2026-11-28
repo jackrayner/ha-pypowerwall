@@ -78,12 +78,14 @@
         "data": {
           "host": "Resursdators",
           "gw_pwd": "Vārtejas parole",
+          "password": "Klienta parole (neobligāta)",
           "rsa_key_path": "RSA privātās atslēgas ceļš",
           "wifi_host": "WiFi rezerves resursdators (neobligāts)"
         },
         "data_description": {
           "host": "Powerwall vārtejas resursdatora nosaukums vai IP adrese",
           "gw_pwd": "Pilnā vārtejas Wi-Fi parole, kas norādīta uz QR koda uzlīmes",
+          "password": "Klienta parole. Ja to izlaiž, tiek izmantotas vārtejas paroles pēdējās 5 rakstzīmes",
           "rsa_key_path": "Ceļš uz RSA-4096 privātās atslēgas PEM failu, ko izveidoja `python -m pypowerwall register`",
           "wifi_host": "Alternatīvs WiFi TEDAPI resursdators, uz kuru pāriet rezerves gadījumā"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Šajā direktorijā nav atrasts fails .pypowerwall.auth (Cloud) vai .pypowerwall.fleetapi (FleetAPI). Ievadiet ceļu tā, kā to redz Home Assistant, piemēram, /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant nevar rakstīt šajā direktorijā. Atjaunoto Tesla pilnvaru saglabāšanai nepieciešamas rakstīšanas tiesības.",
       "cannot_connect": "Neizdevās izveidot savienojumu. Pārbaudiet savienojuma datus un mēģiniet vēlreiz.",
+      "missing_password": "Ievadiet vārtejas paroli, klienta paroli vai abas.",
+      "rsa_key_not_found": "Šajā ceļā fails nav atrasts. Ievadiet RSA privātās atslēgas ceļu tā, kā to redz Home Assistant, piemēram, /config/tedapi_rsa_private.pem.",
       "unknown": "Negaidīta kļūda"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Akumulatora izlādes jauda" },
       "battery_energy_imported": { "name": "Akumulatorā uzkrātā enerģija" },
       "battery_energy_exported": { "name": "No akumulatora atdotā enerģija" },
+      "grid_energy_imported": { "name": "No tīkla importētā enerģija" },
+      "grid_energy_exported": { "name": "Tīklā eksportētā enerģija" },
+      "solar_energy_exported": { "name": "Saražotā saules enerģija" },
+      "home_energy_imported": { "name": "Patērētā mājas enerģija" },
       "battery_import_energy": { "name": "Akumulatora uzlādes enerģija (aplēse)" },
       "battery_export_energy": { "name": "Akumulatora izlādes enerģija (aplēse)" },
       "grid_import_energy": { "name": "No tīkla saņemtā enerģija (aplēse)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Atkārtoti pievienot tīklam" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Atlasiet konfigurācijas ierakstu, jo ir ielādēts vairāk nekā viens TEDAPI v1r ieraksts."
+    },
+    "invalid_target": {
+      "message": "Atlasītais konfigurācijas ieraksts nav ielādēts TEDAPI v1r ieraksts."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Akumulatora komanda tika noraidīta kā nederīga: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Akumulatora komanda nav apstiprināta. Pārbaudiet pypowerwall žurnālus, lai uzzinātu par savienojumu, programmaparatūras atbalstu vai vārtejas noraidījumu."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Nosūtīt akumulatora jaudas komandu",
+      "description": "Izmantojiet uz savu atbildību: tieši kontrolē akumulatora jaudu un ignorē rezerves rezerves un tīklā nodošanas iestatījumus. Uzlāde var ņemt enerģiju no tīkla un var ignorēt tīkla uzlādes iestatījumu. Nepieciešams TEDAPI v1r un saderīga programmaparatūra. Kad ilgums beidzas, vārteja atjauno savu konfigurēto režīmu. Apstiprinājums neapstiprina izmērīto jaudu; pārbaudiet akumulatora jaudas sensoru.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurācijas ieraksts",
+          "description": "Ielādētais TEDAPI v1r ieraksts, ko vadīt; citi savienojuma veidi tiek noraidīti. Nepieciešams, ja ir ielādēts vairāk nekā viens v1r ieraksts."
+        },
+        "power_watts": {
+          "name": "Akumulatora jauda",
+          "description": "Pieprasītie vati no -50000 līdz 50000: pozitīvs izlādē, negatīvs uzlādē, un nulle notur akumulatora jaudu nullē (tā neatjauno parasto darbību). Vārteja var noraidīt vērtības, kas pārsniedz tās jaudas ierobežojumus."
+        },
+        "duration_seconds": {
+          "name": "Ilgums",
+          "description": "Vesels skaitlis no 1 līdz 86400 sekundēm. Vārteja var noteikt īsāku ilguma ierobežojumu un noraidīt lielākas vērtības. Izmantojiet īsus ilgumus un pagariniet pēc vajadzības. Jauna komanda aizstāj pašreizējo jaudu un taimeri."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Atjaunot akumulatora darbību",
+      "description": "Agrāk atbrīvo akumulatora komandu un atjauno konfigurēto darbības režīmu. Nepieciešams TEDAPI v1r. Neatceļ manuālu maksimālās rezerves notikumu. Veiksmīgi arī tad, ja nav aktīvas komandas.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurācijas ieraksts",
+          "description": "Ielādētais TEDAPI v1r ieraksts, ko vadīt; citi savienojuma veidi tiek noraidīti. Nepieciešams, ja ir ielādēts vairāk nekā viens v1r ieraksts."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Ieplānot maksimālo rezervi",
       "description": "Sāk manuālu rezerves notikumu (vētras gaidīšanas / maksimālās rezerves režīms), maksimāli palielinot akumulatora rezervi uz noteiktu laiku. Nepieciešams TEDAPI v1r LAN režīms.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurācijas ieraksts",
+          "description": "Ielādētais TEDAPI v1r ieraksts, ko vadīt; citi savienojuma veidi tiek noraidīti. Nepieciešams, ja ir ielādēts vairāk nekā viens v1r ieraksts."
+        },
         "duration_seconds": {
           "name": "Ilgums",
           "description": "Cik ilgi jāturpinās maksimālās rezerves notikumam sekundēs. Noklusējuma vērtība ir 7200 (2 stundas)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Atcelt maksimālo rezervi",
-      "description": "Atceļ pašreizējo manuālo rezerves notikumu (vētras gaidīšanas / maksimālās rezerves režīms), kas sākts ar schedule_max_backup. Nepieciešams TEDAPI v1r LAN režīms."
+      "description": "Atceļ pašreizējo manuālo rezerves notikumu (vētras gaidīšanas / maksimālās rezerves režīms), kas sākts ar schedule_max_backup. Nepieciešams TEDAPI v1r LAN režīms.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurācijas ieraksts",
+          "description": "Ielādētais TEDAPI v1r ieraksts, ko vadīt; citi savienojuma veidi tiek noraidīti. Nepieciešams, ja ir ielādēts vairāk nekā viens v1r ieraksts."
+        }
+      }
     }
   }
 }

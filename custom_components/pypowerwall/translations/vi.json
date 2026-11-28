@@ -78,12 +78,14 @@
         "data": {
           "host": "Máy chủ",
           "gw_pwd": "Mật khẩu gateway",
+          "password": "Mật khẩu khách hàng (tùy chọn)",
           "rsa_key_path": "Đường dẫn khóa riêng tư RSA",
           "wifi_host": "Máy chủ dự phòng WiFi (tùy chọn)"
         },
         "data_description": {
           "host": "Tên máy chủ hoặc địa chỉ IP của gateway Powerwall",
           "gw_pwd": "Mật khẩu Wi-Fi đầy đủ của gateway được in trên nhãn mã QR",
+          "password": "Mật khẩu khách hàng. Nếu bỏ trống, 5 ký tự cuối của mật khẩu gateway sẽ được dùng",
           "rsa_key_path": "Đường dẫn đến tệp PEM khóa riêng tư RSA-4096 được tạo bởi `python -m pypowerwall register`",
           "wifi_host": "Máy chủ TEDAPI WiFi thay thế để dự phòng"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Không tìm thấy tệp .pypowerwall.auth (Cloud) hoặc .pypowerwall.fleetapi (FleetAPI) trong thư mục đó. Hãy nhập đường dẫn như Home Assistant nhìn thấy, ví dụ /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant không thể ghi vào thư mục đó. Cần quyền ghi để lưu mã thông báo Tesla đã được làm mới.",
       "cannot_connect": "Kết nối không thành công. Vui lòng kiểm tra thông tin kết nối và thử lại.",
+      "missing_password": "Nhập mật khẩu gateway, mật khẩu khách hàng hoặc cả hai.",
+      "rsa_key_not_found": "Không tìm thấy tệp tại đường dẫn đó. Nhập đường dẫn tới khóa RSA riêng như Home Assistant nhìn thấy, ví dụ /config/tedapi_rsa_private.pem.",
       "unknown": "Lỗi không xác định"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Công suất xả pin" },
       "battery_energy_imported": { "name": "Năng lượng pin đã nạp" },
       "battery_energy_exported": { "name": "Năng lượng pin đã xả" },
+      "grid_energy_imported": { "name": "Năng lượng nhập từ lưới điện" },
+      "grid_energy_exported": { "name": "Năng lượng xuất ra lưới điện" },
+      "solar_energy_exported": { "name": "Năng lượng mặt trời đã sản xuất" },
+      "home_energy_imported": { "name": "Năng lượng nhà đã tiêu thụ" },
       "battery_import_energy": { "name": "Năng lượng nạp pin (ước tính)" },
       "battery_export_energy": { "name": "Năng lượng xả pin (ước tính)" },
       "grid_import_energy": { "name": "Năng lượng nhập lưới điện (ước tính)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Kết nối lại lưới điện" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Chọn một mục cấu hình vì có nhiều hơn một mục TEDAPI v1r đang được tải."
+    },
+    "invalid_target": {
+      "message": "Mục cấu hình đã chọn không phải là mục TEDAPI v1r đang được tải."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Lệnh pin bị từ chối vì không hợp lệ: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Lệnh pin không được xác nhận. Kiểm tra nhật ký pypowerwall để biết chi tiết về kết nối, hỗ trợ firmware hoặc gateway từ chối."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Điều phối công suất pin",
+      "description": "Sử dụng với rủi ro của riêng bạn: trực tiếp điều khiển công suất pin và ghi đè cài đặt dự phòng và xuất lưới điện. Việc sạc có thể lấy điện từ lưới và có thể bỏ qua cài đặt sạc từ lưới. Yêu cầu TEDAPI v1r và firmware tương thích. Gateway tiếp tục chế độ đã cấu hình khi hết thời lượng. Xác nhận không có nghĩa là công suất đo được đã được xác minh; hãy kiểm tra cảm biến công suất pin.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mục cấu hình",
+          "description": "Mục TEDAPI v1r đang được tải để điều khiển; các loại kết nối khác bị từ chối. Bắt buộc khi có nhiều hơn một mục v1r đang được tải."
+        },
+        "power_watts": {
+          "name": "Công suất pin",
+          "description": "Số watt yêu cầu từ -50000 đến 50000: dương là xả, âm là sạc, và số 0 giữ công suất pin ở mức 0 (không quay lại vận hành bình thường). Gateway có thể từ chối các giá trị vượt quá giới hạn công suất của nó."
+        },
+        "duration_seconds": {
+          "name": "Thời lượng",
+          "description": "Số nguyên từ 1 đến 86400 giây. Gateway có thể áp dụng giới hạn thời lượng thấp hơn và từ chối giá trị lớn hơn. Nên dùng thời lượng ngắn và gia hạn khi cần. Lệnh điều phối mới sẽ thay thế công suất và bộ hẹn giờ hiện tại."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Tiếp tục vận hành pin",
+      "description": "Giải phóng lệnh điều phối pin sớm và tiếp tục chế độ vận hành đã cấu hình. Yêu cầu TEDAPI v1r. Không hủy sự kiện dự phòng tối đa thủ công. Vẫn thành công khi không có lệnh điều phối nào đang hoạt động.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mục cấu hình",
+          "description": "Mục TEDAPI v1r đang được tải để điều khiển; các loại kết nối khác bị từ chối. Bắt buộc khi có nhiều hơn một mục v1r đang được tải."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Lên lịch dự phòng tối đa",
       "description": "Bắt đầu một sự kiện dự phòng thủ công (chế độ theo dõi bão / dự phòng tối đa), tối đa hóa dự trữ pin trong một khoảng thời gian cố định. Yêu cầu chế độ TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Mục cấu hình",
+          "description": "Mục TEDAPI v1r đang được tải để điều khiển; các loại kết nối khác bị từ chối. Bắt buộc khi có nhiều hơn một mục v1r đang được tải."
+        },
         "duration_seconds": {
           "name": "Thời lượng",
           "description": "Thời gian sự kiện dự phòng tối đa nên chạy, tính bằng giây. Mặc định là 7200 (2 giờ)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Hủy dự phòng tối đa",
-      "description": "Hủy sự kiện dự phòng thủ công hiện tại (chế độ theo dõi bão / dự phòng tối đa) đã được bắt đầu bởi schedule_max_backup. Yêu cầu chế độ TEDAPI v1r LAN."
+      "description": "Hủy sự kiện dự phòng thủ công hiện tại (chế độ theo dõi bão / dự phòng tối đa) đã được bắt đầu bởi schedule_max_backup. Yêu cầu chế độ TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mục cấu hình",
+          "description": "Mục TEDAPI v1r đang được tải để điều khiển; các loại kết nối khác bị từ chối. Bắt buộc khi có nhiều hơn một mục v1r đang được tải."
+        }
+      }
     }
   }
 }

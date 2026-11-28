@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Senha do gateway",
+          "password": "Senha do cliente (opcional)",
           "rsa_key_path": "Caminho da chave privada RSA",
           "wifi_host": "Host Wi-Fi alternativo (opcional)"
         },
         "data_description": {
           "host": "Nome de host ou endereço IP do gateway Powerwall",
           "gw_pwd": "Senha completa de Wi-Fi do gateway impressa na etiqueta com QR code",
+          "password": "Senha do cliente. Se omitida, são usados os últimos 5 caracteres da senha do gateway",
           "rsa_key_path": "Caminho para o arquivo PEM da chave privada RSA-4096 gerado por `python -m pypowerwall register`",
           "wifi_host": "Host TEDAPI Wi-Fi alternativo para uso como contingência"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Nenhum arquivo .pypowerwall.auth (Cloud) ou .pypowerwall.fleetapi (FleetAPI) encontrado nesse diretório. Informe o caminho como o Home Assistant o vê, por exemplo /config/pypowerwall.",
       "auth_cache_not_writable": "O Home Assistant não consegue gravar nesse diretório. É necessário acesso de gravação para salvar os tokens Tesla renovados.",
       "cannot_connect": "Falha ao conectar. Verifique os detalhes da conexão e tente novamente.",
+      "missing_password": "Informe a senha do gateway, a senha do cliente ou ambas.",
+      "rsa_key_not_found": "Nenhum arquivo encontrado nesse caminho. Informe o caminho da chave privada RSA como o Home Assistant o enxerga, por exemplo /config/tedapi_rsa_private.pem.",
       "unknown": "Erro inesperado"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Potência exportada da bateria" },
       "battery_energy_imported": { "name": "Energia carregada na bateria" },
       "battery_energy_exported": { "name": "Energia descarregada da bateria" },
+      "grid_energy_imported": { "name": "Energia da rede importada" },
+      "grid_energy_exported": { "name": "Energia da rede exportada" },
+      "solar_energy_exported": { "name": "Energia solar produzida" },
+      "home_energy_imported": { "name": "Energia da casa consumida" },
       "battery_import_energy": { "name": "Energia importada da bateria (estimada)" },
       "battery_export_energy": { "name": "Energia exportada da bateria (estimada)" },
       "grid_import_energy": { "name": "Energia importada da rede (estimada)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Reconectar à rede" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Selecione uma entrada de configuração, pois mais de uma entrada TEDAPI v1r está carregada."
+    },
+    "invalid_target": {
+      "message": "A entrada de configuração selecionada não é uma entrada TEDAPI v1r carregada."
+    },
+    "battery_dispatch_invalid": {
+      "message": "O comando da bateria foi rejeitado como inválido: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "O comando da bateria não foi confirmado. Verifique os logs do pypowerwall para detalhes sobre conexão, suporte de firmware ou rejeição pelo gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Despachar potência da bateria",
+      "description": "Use por sua conta e risco: controla diretamente a potência da bateria e se sobrepõe às configurações de reserva de backup e de exportação para a rede. A recarga pode consumir energia da rede e pode ignorar a configuração de carregamento pela rede. Requer TEDAPI v1r e firmware compatível. O gateway retoma o modo configurado quando a duração terminar. A confirmação não confirma a potência medida; verifique o sensor de potência da bateria.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuração",
+          "description": "A entrada TEDAPI v1r carregada a ser controlada; outros tipos de conexão são rejeitados. Obrigatório quando mais de uma entrada v1r está carregada."
+        },
+        "power_watts": {
+          "name": "Potência da bateria",
+          "description": "Potência solicitada em watts, de -50000 a 50000: valores positivos descarregam, negativos carregam, e zero mantém a potência da bateria em zero (não retoma a operação normal). O gateway pode rejeitar valores que excedam seus limites de potência."
+        },
+        "duration_seconds": {
+          "name": "Duração",
+          "description": "Número inteiro de 1 a 86400 segundos. O gateway pode impor um limite de duração menor e rejeitar valores maiores. Use durações curtas e renove conforme necessário. Um novo despacho substitui a potência atual e o temporizador."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Retomar operação da bateria",
+      "description": "Libera um despacho da bateria antecipadamente e retoma o modo de operação configurado. Requer TEDAPI v1r. Não cancela um evento manual de backup máximo. Também tem sucesso quando nenhum despacho está ativo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuração",
+          "description": "A entrada TEDAPI v1r carregada a ser controlada; outros tipos de conexão são rejeitados. Obrigatório quando mais de uma entrada v1r está carregada."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Agendar backup máximo",
       "description": "Inicia um evento de backup manual (modo de vigilância de tempestade / backup máximo), maximizando a reserva da bateria por um período fixo. Requer o modo TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuração",
+          "description": "A entrada TEDAPI v1r carregada a ser controlada; outros tipos de conexão são rejeitados. Obrigatório quando mais de uma entrada v1r está carregada."
+        },
         "duration_seconds": {
           "name": "Duração",
           "description": "Por quanto tempo o evento de backup máximo deve durar, em segundos. O padrão é 7200 (2 horas)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Cancelar backup máximo",
-      "description": "Cancela o evento de backup manual atual (modo de vigilância de tempestade / backup máximo) iniciado por schedule_max_backup. Requer o modo TEDAPI v1r LAN."
+      "description": "Cancela o evento de backup manual atual (modo de vigilância de tempestade / backup máximo) iniciado por schedule_max_backup. Requer o modo TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuração",
+          "description": "A entrada TEDAPI v1r carregada a ser controlada; outros tipos de conexão são rejeitados. Obrigatório quando mais de uma entrada v1r está carregada."
+        }
+      }
     }
   }
 }

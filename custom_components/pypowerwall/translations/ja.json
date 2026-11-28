@@ -78,12 +78,14 @@
         "data": {
           "host": "ホスト",
           "gw_pwd": "ゲートウェイパスワード",
+          "password": "顧客パスワード（任意）",
           "rsa_key_path": "RSA秘密鍵のパス",
           "wifi_host": "WiFiフォールバックホスト（任意）"
         },
         "data_description": {
           "host": "Powerwallゲートウェイのホスト名またはIPアドレス",
           "gw_pwd": "QRラベルに印字されているゲートウェイのWi-Fiパスワード（全文）",
+          "password": "顧客パスワードです。省略した場合は、ゲートウェイパスワードの末尾5文字が使用されます",
           "rsa_key_path": "`python -m pypowerwall register`によって生成されたRSA-4096秘密鍵のPEMファイルのパス",
           "wifi_host": "フォールバック先として使用する代替のWiFi TEDAPIホスト"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "そのディレクトリに .pypowerwall.auth (Cloud) または .pypowerwall.fleetapi (FleetAPI) ファイルが見つかりません。Home Assistant から見えるパスを入力してください(例: /config/pypowerwall)。",
       "auth_cache_not_writable": "Home Assistant はそのディレクトリに書き込めません。更新された Tesla トークンを保存するには書き込み権限が必要です。",
       "cannot_connect": "接続に失敗しました。接続情報を確認して、もう一度お試しください。",
+      "missing_password": "ゲートウェイパスワード、顧客パスワード、またはその両方を入力してください。",
+      "rsa_key_not_found": "そのパスにファイルが見つかりません。Home Assistantから見たRSA秘密鍵のパスを入力してください（例: /config/tedapi_rsa_private.pem）。",
       "unknown": "予期しないエラー"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "バッテリー放電電力" },
       "battery_energy_imported": { "name": "バッテリー充電量" },
       "battery_energy_exported": { "name": "バッテリー放電量" },
+      "grid_energy_imported": { "name": "系統からの受電量" },
+      "grid_energy_exported": { "name": "系統への送電量" },
+      "solar_energy_exported": { "name": "太陽光発電量" },
+      "home_energy_imported": { "name": "家庭消費電力量" },
       "battery_import_energy": { "name": "バッテリー充電量（推定）" },
       "battery_export_energy": { "name": "バッテリー放電量（推定）" },
       "grid_import_energy": { "name": "系統からの受電量（推定）" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "系統に再接続" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "TEDAPI v1rのエントリーが複数読み込まれているため、設定エントリーを選択してください。"
+    },
+    "invalid_target": {
+      "message": "選択された設定エントリーは、読み込み済みのTEDAPI v1rエントリーではありません。"
+    },
+    "battery_dispatch_invalid": {
+      "message": "バッテリーコマンドが無効として拒否されました: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "バッテリーコマンドは確認応答されませんでした。接続、ファームウェアのサポート、またはゲートウェイによる拒否の詳細については、pypowerwallのログを確認してください。"
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "バッテリー電力の指令",
+      "description": "自己責任でご使用ください: バッテリー電力を直接制御し、バックアップ予備量および系統への送電設定を上書きします。充電は系統から電力を引き込む場合があり、系統充電の設定を無視する場合があります。TEDAPI v1rと対応ファームウェアが必要です。指定時間が終了すると、ゲートウェイは設定された動作モードに戻ります。確認応答は測定された電力を保証するものではありません。バッテリー電力センサーで確認してください。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定エントリー",
+          "description": "制御対象となる読み込み済みのTEDAPI v1rエントリーです。その他の接続方式は拒否されます。v1rエントリーが複数読み込まれている場合は必須です。"
+        },
+        "power_watts": {
+          "name": "バッテリー電力",
+          "description": "要求する電力（ワット）を-50000から50000の範囲で指定します。正の値は放電、負の値は充電、ゼロはバッテリー電力をゼロに保持します（通常動作には戻りません）。ゲートウェイの電力上限を超える値は拒否される場合があります。"
+        },
+        "duration_seconds": {
+          "name": "継続時間",
+          "description": "1から86400秒までの整数です。ゲートウェイがより短い上限を設けており、大きい値を拒否する場合があります。短い時間を指定し、必要に応じて更新してください。新しい指令は、現在の電力とタイマーを置き換えます。"
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "バッテリー動作を再開",
+      "description": "バッテリーの指令を途中で解除し、設定された動作モードを再開します。TEDAPI v1rが必要です。手動の最大バックアップイベントは取り消されません。指令がアクティブでない場合も成功となります。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定エントリー",
+          "description": "制御対象となる読み込み済みのTEDAPI v1rエントリーです。その他の接続方式は拒否されます。v1rエントリーが複数読み込まれている場合は必須です。"
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "最大バックアップをスケジュール",
       "description": "手動バックアップイベント（ストームウォッチ／最大バックアップモード）を開始し、一定時間バッテリー予備率を最大にします。TEDAPI v1r LANモードが必要です。",
       "fields": {
+        "config_entry_id": {
+          "name": "設定エントリー",
+          "description": "制御対象となる読み込み済みのTEDAPI v1rエントリーです。その他の接続方式は拒否されます。v1rエントリーが複数読み込まれている場合は必須です。"
+        },
         "duration_seconds": {
           "name": "実行時間",
           "description": "最大バックアップイベントを実行する時間（秒）。デフォルトは7200（2時間）です。"
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "最大バックアップをキャンセル",
-      "description": "schedule_max_backupによって開始された現在の手動バックアップイベント（ストームウォッチ／最大バックアップモード）をキャンセルします。TEDAPI v1r LANモードが必要です。"
+      "description": "schedule_max_backupによって開始された現在の手動バックアップイベント（ストームウォッチ／最大バックアップモード）をキャンセルします。TEDAPI v1r LANモードが必要です。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定エントリー",
+          "description": "制御対象となる読み込み済みのTEDAPI v1rエントリーです。その他の接続方式は拒否されます。v1rエントリーが複数読み込まれている場合は必須です。"
+        }
+      }
     }
   }
 }

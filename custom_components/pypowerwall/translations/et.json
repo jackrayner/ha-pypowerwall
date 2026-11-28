@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Lüüsi parool",
+          "password": "Kliendi parool (valikuline)",
           "rsa_key_path": "RSA privaatvõtme asukoht",
           "wifi_host": "Varu-Wi-Fi host (valikuline)"
         },
         "data_description": {
           "host": "Powerwalli lüüsi hostinimi või IP-aadress",
           "gw_pwd": "QR-sildile trükitud lüüsi täielik Wi-Fi parool",
+          "password": "Kliendi parool. Kui see jäetakse tühjaks, kasutatakse lüüsi parooli viimaseid 5 tähemärki",
           "rsa_key_path": "Tee käsuga `python -m pypowerwall register` loodud RSA-4096 privaatvõtme PEM-failini",
           "wifi_host": "Alternatiivne Wi-Fi TEDAPI host, millele tagavaraks üle minna"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Selles kaustas ei leitud faili .pypowerwall.auth (Cloud) ega .pypowerwall.fleetapi (FleetAPI). Sisesta tee nii, nagu Home Assistant seda näeb, näiteks /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant ei saa sellesse kausta kirjutada. Uuendatud Tesla tokenite salvestamiseks on vaja kirjutusõigust.",
       "cannot_connect": "Ühendumine ebaõnnestus. Kontrolli ühenduse andmeid ja proovi uuesti.",
+      "missing_password": "Sisestage lüüsi parool, kliendi parool või mõlemad.",
+      "rsa_key_not_found": "Sellel teel ei leitud ühtegi faili. Sisestage RSA privaatvõtme tee, nii nagu Home Assistant seda näeb, näiteks /config/tedapi_rsa_private.pem.",
       "unknown": "Ootamatu viga"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Aku tühjenemisvõimsus" },
       "battery_energy_imported": { "name": "Akusse laetud energia" },
       "battery_energy_exported": { "name": "Akust võetud energia" },
+      "grid_energy_imported": { "name": "Võrgust imporditud energia" },
+      "grid_energy_exported": { "name": "Võrku eksporditud energia" },
+      "solar_energy_exported": { "name": "Toodetud päikeseenergia" },
+      "home_energy_imported": { "name": "Kodus tarbitud energia" },
       "battery_import_energy": { "name": "Aku laadimisenergia (hinnanguline)" },
       "battery_export_energy": { "name": "Aku tühjenemisenergia (hinnanguline)" },
       "grid_import_energy": { "name": "Võrgust võetud energia (hinnanguline)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Taasta ühendus võrguga" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Valige seadistuskirje, kuna on laaditud mitu TEDAPI v1r kirjet."
+    },
+    "invalid_target": {
+      "message": "Valitud seadistuskirje ei ole laaditud TEDAPI v1r kirje."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Akukäsk lükati kehtetuna tagasi: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Akukäsku ei kinnitatud. Kontrollige pypowerwalli logisid ühenduse, püsivara toe või lüüsi tagasilükkamise üksikasjade osas."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Suuna aku võimsus",
+      "description": "Kasutage omal riisikol: juhib otse aku võimsust ning tühistab akureservi ja võrku ekspordi seaded. Laadimine võib võtta energiat võrgust ja võib ignoreerida võrgust laadimise seadet. Nõuab TEDAPI v1r-i ja ühilduvat püsivara. Lüüs taastab seadistatud režiimi, kui kestus lõpeb. Kinnitus ei kinnita mõõdetud võimsust; kontrollige aku võimsuse andurit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Seadistuskirje",
+          "description": "Juhitav laaditud TEDAPI v1r kirje; muud ühendustüübid lükatakse tagasi. Nõutav, kui on laaditud rohkem kui üks v1r kirje."
+        },
+        "power_watts": {
+          "name": "Aku võimsus",
+          "description": "Taotletud vatid vahemikus -50000 kuni 50000: positiivne tühjendab, negatiivne laeb ja null hoiab aku võimsuse nullis (see ei taasta tavapärast tööd). Lüüs võib tagasi lükata väärtused, mis ületavad selle võimsuspiire."
+        },
+        "duration_seconds": {
+          "name": "Kestus",
+          "description": "Täisarv 1 kuni 86400 sekundit. Lüüs võib rakendada madalamat kestuspiirangut ja lükata tagasi suuremad väärtused. Kasutage lühikesi kestusi ja uuendage vajadusel. Uus saatmine asendab praeguse võimsuse ja taimeri."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Jätka aku tööd",
+      "description": "Vabastab aku saatmise enne aega ja taastab seadistatud töörežiimi. Nõuab TEDAPI v1r-i. Ei tühista käsitsi käivitatud maksimaalse varutoite sündmust. Õnnestub ka siis, kui aktiivset saatmist pole.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Seadistuskirje",
+          "description": "Juhitav laaditud TEDAPI v1r kirje; muud ühendustüübid lükatakse tagasi. Nõutav, kui on laaditud rohkem kui üks v1r kirje."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Planeeri maksimaalne varutoide",
       "description": "Käivitab käsitsi varutoitesündmuse (tormivalve / maksimaalne varutoide), maksimeerides aku reservi kindlaksmääratud ajaks. Eeldab TEDAPI v1r LAN režiimi.",
       "fields": {
+        "config_entry_id": {
+          "name": "Seadistuskirje",
+          "description": "Juhitav laaditud TEDAPI v1r kirje; muud ühendustüübid lükatakse tagasi. Nõutav, kui on laaditud rohkem kui üks v1r kirje."
+        },
         "duration_seconds": {
           "name": "Kestus",
           "description": "Kui kaua maksimaalse varutoite sündmus kestab, sekundites. Vaikimisi 7200 (2 tundi)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Tühista maksimaalne varutoide",
-      "description": "Tühistab käimasoleva käsitsi varutoitesündmuse (tormivalve / maksimaalne varutoide), mis käivitati teenusega schedule_max_backup. Eeldab TEDAPI v1r LAN režiimi."
+      "description": "Tühistab käimasoleva käsitsi varutoitesündmuse (tormivalve / maksimaalne varutoide), mis käivitati teenusega schedule_max_backup. Eeldab TEDAPI v1r LAN režiimi.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Seadistuskirje",
+          "description": "Juhitav laaditud TEDAPI v1r kirje; muud ühendustüübid lükatakse tagasi. Nõutav, kui on laaditud rohkem kui üks v1r kirje."
+        }
+      }
     }
   }
 }

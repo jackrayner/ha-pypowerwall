@@ -78,12 +78,14 @@
         "data": {
           "host": "Gazdă",
           "gw_pwd": "Parolă gateway",
+          "password": "Parola clientului (opțional)",
           "rsa_key_path": "Cale cheie privată RSA",
           "wifi_host": "Gazdă WiFi de rezervă (opțional)"
         },
         "data_description": {
           "host": "Numele gazdei sau adresa IP a gateway-ului Powerwall",
           "gw_pwd": "Parola Wi-Fi completă a gateway-ului, tipărită pe eticheta cu cod QR",
+          "password": "Parola clientului. Dacă este omisă, se folosesc ultimele 5 caractere ale parolei gateway-ului",
           "rsa_key_path": "Calea către fișierul PEM cu cheia privată RSA-4096 produs de `python -m pypowerwall register`",
           "wifi_host": "Gazdă TEDAPI WiFi alternativă la care se revine în caz de eșec"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Nu s-a găsit niciun fișier .pypowerwall.auth (Cloud) sau .pypowerwall.fleetapi (FleetAPI) în acel director. Introdu calea așa cum o vede Home Assistant, de exemplu /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant nu poate scrie în acel director. Este necesar acces de scriere pentru a salva jetoanele Tesla reînnoite.",
       "cannot_connect": "Conectarea a eșuat. Verificați detaliile conexiunii și încercați din nou.",
+      "missing_password": "Introduceți parola gateway-ului, parola clientului sau pe amândouă.",
+      "rsa_key_not_found": "Nu s-a găsit niciun fișier la această cale. Introduceți calea către cheia privată RSA așa cum o vede Home Assistant, de exemplu /config/tedapi_rsa_private.pem.",
       "unknown": "Eroare neașteptată"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Putere de descărcare a bateriei" },
       "battery_energy_imported": { "name": "Energie încărcată în baterie" },
       "battery_energy_exported": { "name": "Energie descărcată din baterie" },
+      "grid_energy_imported": { "name": "Energie importată din rețea" },
+      "grid_energy_exported": { "name": "Energie exportată în rețea" },
+      "solar_energy_exported": { "name": "Energie solară produsă" },
+      "home_energy_imported": { "name": "Energie consumată în casă" },
       "battery_import_energy": { "name": "Energie importată de baterie (estimată)" },
       "battery_export_energy": { "name": "Energie exportată de baterie (estimată)" },
       "grid_import_energy": { "name": "Energie importată din rețea (estimată)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Reconectare la rețea" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Selectați o intrare de configurare deoarece este încărcată mai mult de o intrare TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "Intrarea de configurare selectată nu este o intrare TEDAPI v1r încărcată."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Comanda bateriei a fost respinsă ca invalidă: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Comanda bateriei nu a fost confirmată. Verificați jurnalele pypowerwall pentru detalii despre conexiune, suportul firmware-ului sau respingerea de către gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Trimite puterea bateriei",
+      "description": "Folosiți pe propriul risc: controlează direct puterea bateriei și suprascrie setările pentru rezerva de backup și exportul în rețea. Încărcarea poate consuma energie din rețea și poate ignora setarea de încărcare din rețea. Necesită TEDAPI v1r și firmware compatibil. Gateway-ul reia modul configurat când durata se încheie. Confirmarea nu confirmă puterea măsurată; verificați senzorul de putere al bateriei.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Intrare de configurare",
+          "description": "Intrarea TEDAPI v1r încărcată care trebuie controlată; celelalte tipuri de conexiune sunt respinse. Obligatorie când este încărcată mai mult de o intrare v1r."
+        },
+        "power_watts": {
+          "name": "Putere baterie",
+          "description": "Puterea solicitată în wați, de la -50000 la 50000: valorile pozitive descarcă, cele negative încarcă, iar zero menține puterea bateriei la zero (nu reia funcționarea normală). Gateway-ul poate respinge valorile care depășesc limitele sale de putere."
+        },
+        "duration_seconds": {
+          "name": "Durată",
+          "description": "Număr întreg de la 1 la 86400 de secunde. Gateway-ul poate impune o durată maximă mai mică și poate respinge valorile mai mari. Folosiți durate scurte și reînnoiți-le la nevoie. Un nou transfer înlocuiește puterea curentă și temporizatorul."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Reia funcționarea bateriei",
+      "description": "Eliberează mai devreme un transfer al bateriei și reia modul de funcționare configurat. Necesită TEDAPI v1r. Nu anulează un eveniment manual de rezervă maximă. Reușește și atunci când nu este activ niciun transfer.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Intrare de configurare",
+          "description": "Intrarea TEDAPI v1r încărcată care trebuie controlată; celelalte tipuri de conexiune sunt respinse. Obligatorie când este încărcată mai mult de o intrare v1r."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Programează rezervă maximă",
       "description": "Pornește un eveniment de rezervă manual (mod avertizare furtună / rezervă maximă), maximizând rezerva bateriei pentru o durată fixă. Necesită modul TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Intrare de configurare",
+          "description": "Intrarea TEDAPI v1r încărcată care trebuie controlată; celelalte tipuri de conexiune sunt respinse. Obligatorie când este încărcată mai mult de o intrare v1r."
+        },
         "duration_seconds": {
           "name": "Durată",
           "description": "Cât timp va dura evenimentul de rezervă maximă, în secunde. Valoarea implicită este 7200 (2 ore)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Anulează rezerva maximă",
-      "description": "Anulează evenimentul de rezervă manual curent (mod avertizare furtună / rezervă maximă) pornit prin schedule_max_backup. Necesită modul TEDAPI v1r LAN."
+      "description": "Anulează evenimentul de rezervă manual curent (mod avertizare furtună / rezervă maximă) pornit prin schedule_max_backup. Necesită modul TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Intrare de configurare",
+          "description": "Intrarea TEDAPI v1r încărcată care trebuie controlată; celelalte tipuri de conexiune sunt respinse. Obligatorie când este încărcată mai mult de o intrare v1r."
+        }
+      }
     }
   }
 }

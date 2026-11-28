@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Gateway-wachtwurd",
+          "password": "Klantwachtwurd (opsjoneel)",
           "rsa_key_path": "Paad nei RSA-privee-kaai",
           "wifi_host": "WiFi-reserve-host (opsjoneel)"
         },
         "data_description": {
           "host": "Hostnamme of IP-adres fan de Powerwall-gateway",
           "gw_pwd": "Folsleine gateway Wi-Fi-wachtwurd dat op it QR-plakkerke printe is",
+          "password": "Klantwachtwurd. As it weilitten wurdt, wurdt de lêste 5 tekens fan it gateway-wachtwurd brûkt",
           "rsa_key_path": "Paad nei it RSA-4096 privee-kaai-PEM-bestân dat makke is troch `python -m pypowerwall register`",
           "wifi_host": "Alternative WiFi TEDAPI-host om nei werom te fallen"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Gjin .pypowerwall.auth- (Cloud) of .pypowerwall.fleetapi-bestân (FleetAPI) fûn yn dy map. Fier it paad yn sa't Home Assistant it sjocht, bygelyks /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant kin net nei dy map skriuwe. Skriuwtagong is nedich om fernijde Tesla-tokens op te slaan.",
       "cannot_connect": "Ferbining mislearre. Kontrolearje de ferbiningsgegevens en probearje it opnij.",
+      "missing_password": "Fier it gateway-wachtwurd, it klantwachtwurd, of beide yn.",
+      "rsa_key_not_found": "Gjin bestân fûn op dat paad. Fier it paad nei de RSA-privee-kaai yn sa't Home Assistant it sjocht, bygelyks /config/tedapi_rsa_private.pem.",
       "unknown": "Unferwachte flater"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Batterij-eksportfermogen" },
       "battery_energy_imported": { "name": "Batterijenerzjy laden" },
       "battery_energy_exported": { "name": "Batterijenerzjy ûntladen" },
+      "grid_energy_imported": { "name": "Ynfierde netenerzjy" },
+      "grid_energy_exported": { "name": "Eksportearre netenerzjy" },
+      "solar_energy_exported": { "name": "Opwekte sinne-enerzjy" },
+      "home_energy_imported": { "name": "Ferbrûkte hûsenerzjy" },
       "battery_import_energy": { "name": "Batterij-ymportenerzjy (rûsd)" },
       "battery_export_energy": { "name": "Batterij-eksportenerzjy (rûsd)" },
       "grid_import_energy": { "name": "Netymportenerzjy (rûsd)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Opnij ferbine mei it net" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Selektearje in konfiguraasje-item, om't mear as ien TEDAPI v1r-item laden is."
+    },
+    "invalid_target": {
+      "message": "It selektearre konfiguraasje-item is gjin laden TEDAPI v1r-item."
+    },
+    "battery_dispatch_invalid": {
+      "message": "It batterijkommando is as ûnjildich wegere: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "It batterijkommando is net befêstige. Kontrolearje de pypowerwall-logs foar ferbining, firmwarestipe of wegering troch de gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Batterijkrêft ferstjoere",
+      "description": "Gebrûk op eigen risiko: regelt de batterijkrêft direkt en negeart de ynstellingen foar reservekapasiteit en netexport. Opladen kin fan it net lûke en kin de ynstelling foar opladen fan it net negearje. Fereasket TEDAPI v1r en kompatibele firmware. De gateway hervat syn konfigurearre modus as de doer einiget. Befêstiging befêstiget de mjitten krêft net; kontrolearje de sensor foar batterijkrêft.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfiguraasje-item",
+          "description": "It laden TEDAPI v1r-item om te regeljen; oare ferbiningstypen wurde wegere. Fereaske as mear as ien v1r-item laden is."
+        },
+        "power_watts": {
+          "name": "Batterijkrêft",
+          "description": "Frege watt fan -50000 oant 50000: positive ûntladet, negative laadt, en nul hâldt de batterijkrêft op nul (it herstelt de normale wurking net). De gateway kin wearden wegerje dy't syn krêftlimiten oerskriuwe."
+        },
+        "duration_seconds": {
+          "name": "Doer",
+          "description": "Hiel getal fan 1 oant 86400 sekonden. De gateway kin in leger doerlimyt oplizze en gruttere wearden wegerje. Brûk koarte doeren en fernije sa nedich. In nij ferstjoer ferfangt de hjoeddeistige krêft en timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Batterijwurking herstelle",
+      "description": "Lit in batterijferstjoer betiid los en herstelt de konfigurearre wurkmodus. Fereasket TEDAPI v1r. Annulearret gjin hânmjittige maksimale reservegebeurtenis. Slagget ek as gjin ferstjoer aktyf is.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfiguraasje-item",
+          "description": "It laden TEDAPI v1r-item om te regeljen; oare ferbiningstypen wurde wegere. Fereaske as mear as ien v1r-item laden is."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Maksimale reserve plenne",
       "description": "Start in hânmjittige reservegebeurtenis (stoarmwacht / maksimale reservemodus), wêrby't de batterijreserve foar in fêste tiidsduer maksimalisearre wurdt. Fereasket TEDAPI v1r LAN-modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfiguraasje-item",
+          "description": "It laden TEDAPI v1r-item om te regeljen; oare ferbiningstypen wurde wegere. Fereaske as mear as ien v1r-item laden is."
+        },
         "duration_seconds": {
           "name": "Duer",
           "description": "Hoe lang de maksimale reservegebeurtenis duorje moat, yn sekonden. Standert 7200 (2 oeren)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Maksimale reserve annulearje",
-      "description": "Annulearret de aktuele hânmjittige reservegebeurtenis (stoarmwacht / maksimale reservemodus) dy't troch schedule_max_backup start is. Fereasket TEDAPI v1r LAN-modus."
+      "description": "Annulearret de aktuele hânmjittige reservegebeurtenis (stoarmwacht / maksimale reservemodus) dy't troch schedule_max_backup start is. Fereasket TEDAPI v1r LAN-modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfiguraasje-item",
+          "description": "It laden TEDAPI v1r-item om te regeljen; oare ferbiningstypen wurde wegere. Fereaske as mear as ien v1r-item laden is."
+        }
+      }
     }
   }
 }

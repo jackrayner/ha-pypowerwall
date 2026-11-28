@@ -78,12 +78,14 @@
         "data": {
           "host": "Gastigo",
           "gw_pwd": "Pasvorto de la kluzo",
+          "password": "Klientpasvorto (laŭvola)",
           "rsa_key_path": "Vojo al la RSA-privata ŝlosilo",
           "wifi_host": "Rezerva WiFi-gastigo (malnepra)"
         },
         "data_description": {
           "host": "Gastignomo aŭ IP-adreso de la kluzo de la Powerwall",
           "gw_pwd": "Plena Wi-Fi-pasvorto de la kluzo, presita sur la QR-etikedo",
+          "password": "Klientpasvorto. Se ĝi forlasiĝas, uziĝas la lastaj 5 signoj de la gateway-pasvorto",
           "rsa_key_path": "Vojo al la PEM-dosiero de la RSA-4096-privata ŝlosilo, produktita per `python -m pypowerwall register`",
           "wifi_host": "Alternativa WiFi-a TEDAPI-gastigo uzenda kiel rezervo"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Neniu dosiero .pypowerwall.auth (Cloud) aŭ .pypowerwall.fleetapi (FleetAPI) troviĝis en tiu dosierujo. Enmetu la vojon tiel, kiel Home Assistant vidas ĝin, ekzemple /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant ne povas skribi en tiu dosierujo. Skribrajto necesas por konservi renovigitajn Tesla-ĵetonojn.",
       "cannot_connect": "Konekto malsukcesis. Kontrolu la konektajn detalojn kaj provu denove.",
+      "missing_password": "Enigu la gateway-pasvorton, la klientpasvorton, aŭ ambaŭ.",
+      "rsa_key_not_found": "Neniu dosiero troviĝis ĉe tiu vojo. Enigu la vojon al la RSA-privata ŝlosilo kiel ĝin vidas Home Assistant, ekzemple /config/tedapi_rsa_private.pem.",
       "unknown": "Neatendita eraro"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Eksporta bateria potenco" },
       "battery_energy_imported": { "name": "Ŝargita bateria energio" },
       "battery_energy_exported": { "name": "Malŝargita bateria energio" },
+      "grid_energy_imported": { "name": "Importita reta energio" },
+      "grid_energy_exported": { "name": "Eksportita reta energio" },
+      "solar_energy_exported": { "name": "Produktita sun-energio" },
+      "home_energy_imported": { "name": "Konsumita hejma energio" },
       "battery_import_energy": { "name": "Importa bateria energio (taksita)" },
       "battery_export_energy": { "name": "Eksporta bateria energio (taksita)" },
       "grid_import_energy": { "name": "Importa reta energio (taksita)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Rekonekti al la reto" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Elektu agordan eniron, ĉar pli ol unu TEDAPI v1r-eniro estas ŝarĝita."
+    },
+    "invalid_target": {
+      "message": "La elektita agorda eniro ne estas ŝarĝita TEDAPI v1r-eniro."
+    },
+    "battery_dispatch_invalid": {
+      "message": "La baterikomando estis malakceptita kiel nevalida: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "La baterikomando ne estis agnoskita. Kontrolu la protokolojn de pypowerwall pri konekto, subteno de firmvaro, aŭ malakcepto far la gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Sendi baterian potencon",
+      "description": "Uzu laŭ via propra risko: rekte regas la potencon de la baterio kaj superregas la rezervon de baterio kaj la agordojn de eksporto al la reto. Ŝargado povas preni el la reto kaj povas ignori la agordon de ŝargado el la reto. Postulas TEDAPI v1r kaj kongruan firmvaron. La gateway rekomencas sian agorditan reĝimon kiam la daŭro finiĝas. Agnosko ne konfirmas mezuritan potencon; kontrolu la sensilon de baterio-potenco.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Agorda eniro",
+          "description": "La ŝarĝita TEDAPI v1r-eniro por regi; aliaj konektotipoj estas malakceptitaj. Necesas kiam pli ol unu v1r-eniro estas ŝarĝita."
+        },
+        "power_watts": {
+          "name": "Baterio-potenco",
+          "description": "Petitaj vatoj de -50000 ĝis 50000: pozitivoj malŝarĝas, negativoj ŝarĝas, kaj nulo tenas nulan baterian potencon (ĝi ne rekomencas normalan funkciadon). La gateway povas malakcepti valorojn, kiuj superas ĝiajn potencolimojn."
+        },
+        "duration_seconds": {
+          "name": "Daŭro",
+          "description": "Entjero de 1 ĝis 86400 sekundoj. La gateway povas devigi pli mallongan daŭrolimon kaj malakcepti pli grandajn valorojn. Uzu mallongajn daŭrojn kaj renovigu laŭbezone. Nova sendo anstataŭigas la nunan potencon kaj tempigilon."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Rekomenci baterian funkciadon",
+      "description": "Liberigas baterisendon frue kaj rekomencas la agorditan funkciadan reĝimon. Necesas TEDAPI v1r. Ne nuligas mane ekigitan okazon de maksimuma rezervo. Ankaŭ sukcesas, kiam neniu sendo estas aktiva.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Agorda eniro",
+          "description": "La ŝarĝita TEDAPI v1r-eniro por regi; aliaj konektotipoj estas malakceptitaj. Necesas kiam pli ol unu v1r-eniro estas ŝarĝita."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Plani maksimuman rezervon",
       "description": "Ekigas manan rezervan okazon (ŝtorma gardo / maksimuma rezerva reĝimo), maksimumigante la baterian rezervon dum fiksita daŭro. Necesas la reĝimo TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Agorda eniro",
+          "description": "La ŝarĝita TEDAPI v1r-eniro por regi; aliaj konektotipoj estas malakceptitaj. Necesas kiam pli ol unu v1r-eniro estas ŝarĝita."
+        },
         "duration_seconds": {
           "name": "Daŭro",
           "description": "Kiom longe la maksimuma rezerva okazo devas daŭri, en sekundoj. Defaŭlte 7200 (2 horoj)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Nuligi maksimuman rezervon",
-      "description": "Nuligas la nunan manan rezervan okazon (ŝtorma gardo / maksimuma rezerva reĝimo) ekigitan per schedule_max_backup. Necesas la reĝimo TEDAPI v1r LAN."
+      "description": "Nuligas la nunan manan rezervan okazon (ŝtorma gardo / maksimuma rezerva reĝimo) ekigitan per schedule_max_backup. Necesas la reĝimo TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Agorda eniro",
+          "description": "La ŝarĝita TEDAPI v1r-eniro por regi; aliaj konektotipoj estas malakceptitaj. Necesas kiam pli ol unu v1r-eniro estas ŝarĝita."
+        }
+      }
     }
   }
 }

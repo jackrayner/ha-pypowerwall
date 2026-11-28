@@ -78,12 +78,14 @@
         "data": {
           "host": "主機",
           "gw_pwd": "閘道器密碼",
+          "password": "客戶密碼（選填）",
           "rsa_key_path": "RSA 私鑰路徑",
           "wifi_host": "WiFi 備援主機（選填）"
         },
         "data_description": {
           "host": "Powerwall 閘道器的主機名稱或 IP 位址",
           "gw_pwd": "印在 QR 標籤上的完整閘道器 Wi-Fi 密碼",
+          "password": "客戶密碼。若省略，則使用閘道密碼的最後 5 個字元",
           "rsa_key_path": "由 `python -m pypowerwall register` 所產生之 RSA-4096 私鑰 PEM 檔案路徑",
           "wifi_host": "備援用的替代 WiFi TEDAPI 主機"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "在該目錄中找不到 .pypowerwall.auth (Cloud) 或 .pypowerwall.fleetapi (FleetAPI) 檔案。請依 Home Assistant 所見的路徑輸入,例如 /config/pypowerwall。",
       "auth_cache_not_writable": "Home Assistant 無法寫入該目錄。儲存更新後的 Tesla 權杖需要寫入權限。",
       "cannot_connect": "連線失敗，請檢查連線詳細資料後再試一次。",
+      "missing_password": "請輸入閘道密碼、客戶密碼或兩者。",
+      "rsa_key_not_found": "該路徑下找不到檔案。請輸入 Home Assistant 所識別的 RSA 私鑰路徑，例如 /config/tedapi_rsa_private.pem。",
       "unknown": "發生未預期的錯誤"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "電池輸出功率" },
       "battery_energy_imported": { "name": "電池充電能量" },
       "battery_energy_exported": { "name": "電池放電能量" },
+      "grid_energy_imported": { "name": "電網輸入電量" },
+      "grid_energy_exported": { "name": "電網輸出電量" },
+      "solar_energy_exported": { "name": "太陽能發電量" },
+      "home_energy_imported": { "name": "家庭耗電量" },
       "battery_import_energy": { "name": "電池輸入能量（估計值）" },
       "battery_export_energy": { "name": "電池輸出能量（估計值）" },
       "grid_import_energy": { "name": "電網輸入能量（估計值）" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "重新連接電網" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "已載入多個 TEDAPI v1r 設定項目，請選擇一個設定項目。"
+    },
+    "invalid_target": {
+      "message": "所選設定項目不是已載入的 TEDAPI v1r 設定項目。"
+    },
+    "battery_dispatch_invalid": {
+      "message": "電池指令因無效而遭拒絕：{error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "電池指令未獲確認。請檢查 pypowerwall 日誌，查看連線、韌體支援或閘道拒絕的詳細資訊。"
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "調度電池功率",
+      "description": "風險自負：直接控制電池功率，並覆寫備用電量保留與電網輸出設定。充電可能從電網取電，並可能忽略電網充電設定。需要 TEDAPI v1r 及相容韌體。時間結束後，閘道將恢復其設定的模式。確認並不代表已量測功率；請檢查電池功率感測器。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定項目",
+          "description": "要控制的已載入 TEDAPI v1r 設定項目；其他連線類型將被拒絕。載入多個 v1r 項目時必填。"
+        },
+        "power_watts": {
+          "name": "電池功率",
+          "description": "要求功率（瓦），範圍 -50000 至 50000：正值為放電，負值為充電，零則保持電池功率為零（不會恢復正常運作）。閘道可能拒絕超出其功率限制的值。"
+        },
+        "duration_seconds": {
+          "name": "持續時間",
+          "description": "1 至 86400 秒的整數。閘道可能設定較低的時間上限並拒絕更大的值。請使用較短時間並視需要續期。新的調度會取代目前的功率與計時器。"
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "恢復電池運作",
+      "description": "提前釋放電池調度並恢復設定的運作模式。需要 TEDAPI v1r。不會取消手動最大備用事件。沒有啟用中的調度時也會成功。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定項目",
+          "description": "要控制的已載入 TEDAPI v1r 設定項目；其他連線類型將被拒絕。載入多個 v1r 項目時必填。"
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "排程最大備用電力",
       "description": "啟動手動備用電力事件（風暴監控／最大備用電力模式），在固定時間內將電池保留電量提升至最大。須使用 TEDAPI v1r 區域網路模式。",
       "fields": {
+        "config_entry_id": {
+          "name": "設定項目",
+          "description": "要控制的已載入 TEDAPI v1r 設定項目；其他連線類型將被拒絕。載入多個 v1r 項目時必填。"
+        },
         "duration_seconds": {
           "name": "持續時間",
           "description": "最大備用電力事件的執行時間，以秒為單位。預設為 7200 秒（2 小時）。"
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "取消最大備用電力",
-      "description": "取消由「排程最大備用電力」啟動的目前手動備用電力事件（風暴監控／最大備用電力模式）。須使用 TEDAPI v1r 區域網路模式。"
+      "description": "取消由「排程最大備用電力」啟動的目前手動備用電力事件（風暴監控／最大備用電力模式）。須使用 TEDAPI v1r 區域網路模式。",
+      "fields": {
+        "config_entry_id": {
+          "name": "設定項目",
+          "description": "要控制的已載入 TEDAPI v1r 設定項目；其他連線類型將被拒絕。載入多個 v1r 項目時必填。"
+        }
+      }
     }
   }
 }

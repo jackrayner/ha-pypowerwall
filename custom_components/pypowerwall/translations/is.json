@@ -78,12 +78,14 @@
         "data": {
           "host": "Hýsill",
           "gw_pwd": "Lykilorð gáttar",
+          "password": "Lykilorð viðskiptavinar (valfrjálst)",
           "rsa_key_path": "Slóð á RSA einkalykil",
           "wifi_host": "Varahýsill fyrir WiFi (valfrjálst)"
         },
         "data_description": {
           "host": "Hýsingarheiti eða IP-tala Powerwall-gáttarinnar",
           "gw_pwd": "Fullt Wi-Fi lykilorð gáttarinnar sem prentað er á QR-merkimiðann",
+          "password": "Lykilorð viðskiptavinar. Ef það er skilið eftir autt eru síðustu 5 stafir lykilorðs gáttarinnar notaðir",
           "rsa_key_path": "Slóð á RSA-4096 einkalykil (PEM-skrá) sem búin er til með `python -m pypowerwall register`",
           "wifi_host": "Annar WiFi TEDAPI hýsill til að nota sem varaleið"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Engin .pypowerwall.auth (Cloud) eða .pypowerwall.fleetapi (FleetAPI) skrá fannst í þeirri möppu. Sláðu inn slóðina eins og Home Assistant sér hana, til dæmis /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant getur ekki skrifað í þá möppu. Skrifaðgangur er nauðsynlegur til að vista endurnýjuð Tesla-auðkenni.",
       "cannot_connect": "Tenging mistókst. Athugaðu tengingarupplýsingarnar og reyndu aftur.",
+      "missing_password": "Sláðu inn lykilorð gáttarinnar, lykilorð viðskiptavinar eða bæði.",
+      "rsa_key_not_found": "Engin skrá fannst á þeirri slóð. Sláðu inn slóð á RSA einkalykilinn eins og Home Assistant sér hana, til dæmis /config/tedapi_rsa_private.pem.",
       "unknown": "Óvænt villa"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Útflutt afl rafhlöðu" },
       "battery_energy_imported": { "name": "Hlaðin orka rafhlöðu" },
       "battery_energy_exported": { "name": "Afhlaðin orka rafhlöðu" },
+      "grid_energy_imported": { "name": "Orka tekin inn frá rafveitu" },
+      "grid_energy_exported": { "name": "Orka send út á rafveitu" },
+      "solar_energy_exported": { "name": "Sólarorka framleidd" },
+      "home_energy_imported": { "name": "Orkunotkun heimilis" },
       "battery_import_energy": { "name": "Innflutt orka rafhlöðu (áætluð)" },
       "battery_export_energy": { "name": "Útflutt orka rafhlöðu (áætluð)" },
       "grid_import_energy": { "name": "Innflutt orka frá rafveitu (áætluð)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Endurtengja við rafveitu" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Veldu stillingarfærslu því fleiri en ein TEDAPI v1r færsla er hlaðin."
+    },
+    "invalid_target": {
+      "message": "Valin stillingarfærsla er ekki hlaðin TEDAPI v1r færsla."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Skipuninni fyrir rafhlöðuna var hafnað sem ógildri: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Skipunin fyrir rafhlöðuna var ekki staðfest. Athugaðu pypowerwall atburðaskrárnar fyrir upplýsingar um tenginguna, stuðning við fastbúnað eða höfnun gáttarinnar."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Senda afl á rafhlöðu",
+      "description": "Notaðu á eigin ábyrgð: stjórnar afli rafhlöðunnar beint og yfirskrifar stillingar fyrir varaforða og útflutning á rafveitu. Hleðsla getur dregið rafmagn af rafveitu og getur hunsað stillinguna um hleðslu af rafveitu. Krefst TEDAPI v1r og samhæfðs fastbúnaðar. Gáttin tekur aftur upp stillta stillingu þegar tímalengdin rennur út. Staðfesting staðfestir ekki mælt afl; athugaðu skynjarann fyrir afl rafhlöðunnar.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Stillingarfærsla",
+          "description": "Hlaðna TEDAPI v1r færslan sem á að stjórna; aðrar tegundir tenginga eru hafnaðar. Nauðsynlegt þegar fleiri en ein v1r færsla er hlaðin."
+        },
+        "power_watts": {
+          "name": "Afl rafhlöðu",
+          "description": "Óskað wött frá -50000 til 50000: jákvæð gildi losa, neikvæð hlaða, og núll heldur afli rafhlöðunnar í núlli (það tekur ekki aftur upp venjulega notkun). Gáttin getur hafnað gildum sem fara yfir aflmörk hennar."
+        },
+        "duration_seconds": {
+          "name": "Tímalengd",
+          "description": "Heiltala frá 1 til 86400 sekúndur. Gáttin getur beitt styttri tímamörkum og hafnað stærri gildum. Notaðu stuttar tímalengdir og endurnýjaðu eftir þörfum. Ný sending kemur í stað núverandi afls og tímamælis."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Halda áfram rafhlöðurekstri",
+      "description": "Losar rafhlöðusendingu fyrr og tekur aftur upp stillta rekstrarstillingu. Krefst TEDAPI v1r. Hættir ekki við handvirkan atburð hámarks varaafls. Tekst einnig þegar engin sending er virk.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Stillingarfærsla",
+          "description": "Hlaðna TEDAPI v1r færslan sem á að stjórna; aðrar tegundir tenginga eru hafnaðar. Nauðsynlegt þegar fleiri en ein v1r færsla er hlaðin."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Áætla hámarks varaafl",
       "description": "Hefur handvirkt varaaflsatvik (stormvakt / hámarks varaaflshamur), sem hámarkar varaforða rafhlöðunnar í ákveðinn tíma. Krefst TEDAPI v1r staðarnetshams.",
       "fields": {
+        "config_entry_id": {
+          "name": "Stillingarfærsla",
+          "description": "Hlaðna TEDAPI v1r færslan sem á að stjórna; aðrar tegundir tenginga eru hafnaðar. Nauðsynlegt þegar fleiri en ein v1r færsla er hlaðin."
+        },
         "duration_seconds": {
           "name": "Tímalengd",
           "description": "Hversu lengi hámarks varaaflsatvikið á að standa yfir, í sekúndum. Sjálfgefið er 7200 (2 klukkustundir)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Hætta við hámarks varaafl",
-      "description": "Hættir við núverandi handvirkt varaaflsatvik (stormvakt / hámarks varaaflshamur) sem hafið var með schedule_max_backup. Krefst TEDAPI v1r staðarnetshams."
+      "description": "Hættir við núverandi handvirkt varaaflsatvik (stormvakt / hámarks varaaflshamur) sem hafið var með schedule_max_backup. Krefst TEDAPI v1r staðarnetshams.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Stillingarfærsla",
+          "description": "Hlaðna TEDAPI v1r færslan sem á að stjórna; aðrar tegundir tenginga eru hafnaðar. Nauðsynlegt þegar fleiri en ein v1r færsla er hlaðin."
+        }
+      }
     }
   }
 }

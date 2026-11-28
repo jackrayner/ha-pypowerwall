@@ -78,12 +78,14 @@
         "data": {
           "host": "Vert",
           "gw_pwd": "Gateway-passord",
+          "password": "Kundepassord (valgfritt)",
           "rsa_key_path": "Sti til privat RSA-nøkkel",
           "wifi_host": "WiFi-reservevert (valgfritt)"
         },
         "data_description": {
           "host": "Vertsnavn eller IP-adresse til Powerwall-gatewayen",
           "gw_pwd": "Fullt Wi-Fi-passord for gatewayen, trykt på QR-etiketten",
+          "password": "Kundepassord. Hvis det utelates, brukes de siste 5 tegnene i gateway-passordet",
           "rsa_key_path": "Sti til PEM-filen med den private RSA-4096-nøkkelen generert av `python -m pypowerwall register`",
           "wifi_host": "Alternativ WiFi TEDAPI-vert å falle tilbake på"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Fant ingen .pypowerwall.auth- (Cloud) eller .pypowerwall.fleetapi-fil (FleetAPI) i den mappen. Skriv inn stien slik Home Assistant ser den, for eksempel /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant kan ikke skrive til den mappen. Skrivetilgang kreves for å lagre fornyede Tesla-tokens.",
       "cannot_connect": "Kunne ikke koble til. Kontroller tilkoblingsdetaljene og prøv igjen.",
+      "missing_password": "Angi gateway-passordet, kundepassordet eller begge deler.",
+      "rsa_key_not_found": "Fant ingen fil på den banen. Angi banen til RSA-privatnøkkelen slik Home Assistant ser den, for eksempel /config/tedapi_rsa_private.pem.",
       "unknown": "Uventet feil"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Strøm eksportert fra batteri" },
       "battery_energy_imported": { "name": "Batterienergi ladet" },
       "battery_energy_exported": { "name": "Batterienergi utladet" },
+      "grid_energy_imported": { "name": "Importert nettenergi" },
+      "grid_energy_exported": { "name": "Eksportert nettenergi" },
+      "solar_energy_exported": { "name": "Produsert solenergi" },
+      "home_energy_imported": { "name": "Forbrukt husenergi" },
       "battery_import_energy": { "name": "Importert batterienergi (estimert)" },
       "battery_export_energy": { "name": "Eksportert batterienergi (estimert)" },
       "grid_import_energy": { "name": "Importert nettenergi (estimert)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Koble til nettet igjen" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Velg en konfigurasjonsoppføring fordi mer enn én TEDAPI v1r-oppføring er lastet."
+    },
+    "invalid_target": {
+      "message": "Den valgte konfigurasjonsoppføringen er ikke en lastet TEDAPI v1r-oppføring."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Batterikommandoen ble avvist som ugyldig: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Batterikommandoen ble ikke bekreftet. Sjekk pypowerwall-loggene for detaljer om tilkobling, fastvarestøtte eller avvisning fra gatewayen."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Styr batteriets effekt",
+      "description": "Brukes på eget ansvar: styrer batteriets effekt direkte og overstyrer innstillingene for backup-reserve og netteksport. Lading kan trekke strøm fra nettet og kan ignorere innstillingen for nettlading. Krever TEDAPI v1r og kompatibel fastvare. Gatewayen gjenopptar den konfigurerte modusen når varigheten er over. Bekreftelse bekrefter ikke målt effekt; sjekk sensoren for batteriets effekt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasjonsoppføring",
+          "description": "Den lastede TEDAPI v1r-oppføringen som skal styres; andre tilkoblingstyper avvises. Påkrevd når mer enn én v1r-oppføring er lastet."
+        },
+        "power_watts": {
+          "name": "Batteriets effekt",
+          "description": "Ønsket watt fra -50000 til 50000: positiv verdi lader ut, negativ verdi lader, og null holder batteriets effekt på null (den går ikke tilbake til normal drift). Gatewayen kan avvise verdier som overskrider effektgrensene."
+        },
+        "duration_seconds": {
+          "name": "Varighet",
+          "description": "Heltall fra 1 til 86400 sekunder. Gatewayen kan håndheve en lavere varighetsgrense og avvise større verdier. Bruk korte varigheter og forny ved behov. En ny styring erstatter gjeldende effekt og tidtaker."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Gjenoppta batteridrift",
+      "description": "Frigir en batteristyring tidlig og gjenopptar den konfigurerte driftsmodusen. Krever TEDAPI v1r. Avbryter ikke en manuell maks-backup-hendelse. Lykkes også når ingen styring er aktiv.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasjonsoppføring",
+          "description": "Den lastede TEDAPI v1r-oppføringen som skal styres; andre tilkoblingstyper avvises. Påkrevd når mer enn én v1r-oppføring er lastet."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Planlegg maksimal backup",
       "description": "Starter en manuell backup-hendelse (storm watch / maksimal backup-modus), som maksimerer batterireserven for en fast varighet. Krever TEDAPI v1r LAN-modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasjonsoppføring",
+          "description": "Den lastede TEDAPI v1r-oppføringen som skal styres; andre tilkoblingstyper avvises. Påkrevd når mer enn én v1r-oppføring er lastet."
+        },
         "duration_seconds": {
           "name": "Varighet",
           "description": "Hvor lenge den maksimale backup-hendelsen skal vare, i sekunder. Standardverdi er 7200 (2 timer)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Avbryt maksimal backup",
-      "description": "Avbryter den gjeldende manuelle backup-hendelsen (storm watch / maksimal backup-modus) startet av schedule_max_backup. Krever TEDAPI v1r LAN-modus."
+      "description": "Avbryter den gjeldende manuelle backup-hendelsen (storm watch / maksimal backup-modus) startet av schedule_max_backup. Krever TEDAPI v1r LAN-modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasjonsoppføring",
+          "description": "Den lastede TEDAPI v1r-oppføringen som skal styres; andre tilkoblingstyper avvises. Påkrevd når mer enn én v1r-oppføring er lastet."
+        }
+      }
     }
   }
 }

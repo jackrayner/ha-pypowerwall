@@ -78,12 +78,14 @@
         "data": {
           "host": "호스트",
           "gw_pwd": "게이트웨이 비밀번호",
+          "password": "고객 비밀번호 (선택 사항)",
           "rsa_key_path": "RSA 개인 키 경로",
           "wifi_host": "WiFi 대체 호스트 (선택 사항)"
         },
         "data_description": {
           "host": "Powerwall 게이트웨이의 호스트 이름 또는 IP 주소",
           "gw_pwd": "QR 라벨에 인쇄된 전체 게이트웨이 Wi-Fi 비밀번호",
+          "password": "고객 비밀번호입니다. 생략하면 게이트웨이 비밀번호의 마지막 5자가 사용됩니다",
           "rsa_key_path": "`python -m pypowerwall register`로 생성된 RSA-4096 개인 키 PEM 파일의 경로",
           "wifi_host": "대체로 사용할 WiFi TEDAPI 호스트"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "해당 디렉터리에서 .pypowerwall.auth (Cloud) 또는 .pypowerwall.fleetapi (FleetAPI) 파일을 찾을 수 없습니다. Home Assistant에서 보이는 경로를 입력하세요(예: /config/pypowerwall).",
       "auth_cache_not_writable": "Home Assistant가 해당 디렉터리에 쓸 수 없습니다. 갱신된 Tesla 토큰을 저장하려면 쓰기 권한이 필요합니다.",
       "cannot_connect": "연결에 실패했습니다. 연결 정보를 확인한 후 다시 시도하세요.",
+      "missing_password": "게이트웨이 비밀번호, 고객 비밀번호 또는 둘 다 입력하세요.",
+      "rsa_key_not_found": "해당 경로에서 파일을 찾을 수 없습니다. Home Assistant에서 보이는 RSA 개인 키의 경로를 입력하세요(예: /config/tedapi_rsa_private.pem).",
       "unknown": "예기치 않은 오류"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "배터리 방전 전력" },
       "battery_energy_imported": { "name": "배터리 충전 에너지" },
       "battery_energy_exported": { "name": "배터리 방전 에너지" },
+      "grid_energy_imported": { "name": "전력망에서 가져온 에너지" },
+      "grid_energy_exported": { "name": "전력망으로 보낸 에너지" },
+      "solar_energy_exported": { "name": "생산된 태양광 에너지" },
+      "home_energy_imported": { "name": "소비된 가정 에너지" },
       "battery_import_energy": { "name": "배터리 충전 에너지 (추정치)" },
       "battery_export_energy": { "name": "배터리 방전 에너지 (추정치)" },
       "grid_import_energy": { "name": "전력망 수전 에너지 (추정치)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "전력망 재연결" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "TEDAPI v1r 항목이 둘 이상 로드되어 있으므로 구성 항목을 선택하세요."
+    },
+    "invalid_target": {
+      "message": "선택한 구성 항목은 로드된 TEDAPI v1r 항목이 아닙니다."
+    },
+    "battery_dispatch_invalid": {
+      "message": "배터리 명령이 잘못된 것으로 거부되었습니다: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "배터리 명령이 확인되지 않았습니다. 연결, 펌웨어 지원 또는 게이트웨이 거부에 대한 세부 정보는 pypowerwall 로그를 확인하세요."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "배터리 전력 디스패치",
+      "description": "자가 책임으로 사용하세요: 배터리 전력을 직접 제어하며 백업 예비 용량 및 전력망 송전 설정을 무시합니다. 충전 시 전력망에서 전기를 끌어올 수 있으며 전력망 충전 설정을 무시할 수도 있습니다. TEDAPI v1r 및 호환 펌웨어가 필요합니다. 지속 시간이 끝나면 게이트웨이는 구성된 모드로 돌아갑니다. 확인 응답은 측정된 전력을 확인해 주지 않으므로 배터리 전력 센서를 확인하세요.",
+      "fields": {
+        "config_entry_id": {
+          "name": "구성 항목",
+          "description": "제어할 로드된 TEDAPI v1r 항목입니다. 다른 연결 유형은 거부됩니다. v1r 항목이 둘 이상 로드된 경우 필수입니다."
+        },
+        "power_watts": {
+          "name": "배터리 전력",
+          "description": "요청 와트 값(-50000~50000): 양수는 방전, 음수는 충전, 0은 배터리 전력을 0으로 유지합니다(정상 작동으로 돌아가지 않음). 게이트웨이의 전력 한도를 초과하는 값은 거부될 수 있습니다."
+        },
+        "duration_seconds": {
+          "name": "지속 시간",
+          "description": "1~86400초 사이의 정수입니다. 게이트웨이는 더 낮은 지속 시간 한도를 적용하고 더 큰 값을 거부할 수 있습니다. 짧은 지속 시간을 사용하고 필요에 따라 갱신하세요. 새 디스패치는 현재 전력과 타이머를 대체합니다."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "배터리 작동 재개",
+      "description": "배터리 디스패치를 조기에 해제하고 구성된 작동 모드를 재개합니다. TEDAPI v1r이 필요합니다. 수동 최대 백업 이벤트는 취소되지 않습니다. 활성 디스패치가 없어도 성공합니다.",
+      "fields": {
+        "config_entry_id": {
+          "name": "구성 항목",
+          "description": "제어할 로드된 TEDAPI v1r 항목입니다. 다른 연결 유형은 거부됩니다. v1r 항목이 둘 이상 로드된 경우 필수입니다."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "최대 백업 예약",
       "description": "수동 백업 이벤트(폭풍 감시 / 최대 백업 모드)를 시작하여 지정한 시간 동안 배터리 예비 용량을 최대로 유지합니다. TEDAPI v1r LAN 모드가 필요합니다.",
       "fields": {
+        "config_entry_id": {
+          "name": "구성 항목",
+          "description": "제어할 로드된 TEDAPI v1r 항목입니다. 다른 연결 유형은 거부됩니다. v1r 항목이 둘 이상 로드된 경우 필수입니다."
+        },
         "duration_seconds": {
           "name": "지속 시간",
           "description": "최대 백업 이벤트를 실행할 시간(초). 기본값은 7200 (2시간)입니다."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "최대 백업 취소",
-      "description": "schedule_max_backup으로 시작된 현재 수동 백업 이벤트(폭풍 감시 / 최대 백업 모드)를 취소합니다. TEDAPI v1r LAN 모드가 필요합니다."
+      "description": "schedule_max_backup으로 시작된 현재 수동 백업 이벤트(폭풍 감시 / 최대 백업 모드)를 취소합니다. TEDAPI v1r LAN 모드가 필요합니다.",
+      "fields": {
+        "config_entry_id": {
+          "name": "구성 항목",
+          "description": "제어할 로드된 TEDAPI v1r 항목입니다. 다른 연결 유형은 거부됩니다. v1r 항목이 둘 이상 로드된 경우 필수입니다."
+        }
+      }
     }
   }
 }

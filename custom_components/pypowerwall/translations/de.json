@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Gateway-Passwort",
+          "password": "Kundenpasswort (optional)",
           "rsa_key_path": "Pfad zum privaten RSA-Schlüssel",
           "wifi_host": "WLAN-Ausweichhost (optional)"
         },
         "data_description": {
           "host": "Hostname oder IP-Adresse des Powerwall-Gateways",
           "gw_pwd": "Vollständiges Wi-Fi-Passwort des Gateways, aufgedruckt auf dem QR-Etikett",
+          "password": "Kundenpasswort. Falls weggelassen, werden die letzten 5 Zeichen des Gateway-Passworts verwendet",
           "rsa_key_path": "Pfad zur PEM-Datei des privaten RSA-4096-Schlüssels, erzeugt von `python -m pypowerwall register`",
           "wifi_host": "Alternativer WLAN-TEDAPI-Host als Ausweichoption"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Im angegebenen Verzeichnis wurde keine Datei .pypowerwall.auth (Cloud) oder .pypowerwall.fleetapi (FleetAPI) gefunden. Gib den Pfad so an, wie Home Assistant ihn sieht, z. B. /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant kann nicht in dieses Verzeichnis schreiben. Schreibzugriff ist nötig, um erneuerte Tesla-Tokens zu speichern.",
       "cannot_connect": "Verbindung fehlgeschlagen. Verbindungsdaten überprüfen und erneut versuchen.",
+      "missing_password": "Geben Sie das Gateway-Passwort, das Kundenpasswort oder beides ein.",
+      "rsa_key_not_found": "Unter diesem Pfad wurde keine Datei gefunden. Geben Sie den Pfad zum privaten RSA-Schlüssel so ein, wie Home Assistant ihn sieht, zum Beispiel /config/tedapi_rsa_private.pem.",
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Akku-Entladeleistung" },
       "battery_energy_imported": { "name": "Geladene Akkuenergie" },
       "battery_energy_exported": { "name": "Entladene Akkuenergie" },
+      "grid_energy_imported": { "name": "Aus dem Netz bezogene Energie" },
+      "grid_energy_exported": { "name": "Ins Netz eingespeiste Energie" },
+      "solar_energy_exported": { "name": "Erzeugte Solarenergie" },
+      "home_energy_imported": { "name": "Verbrauchte Hausenergie" },
       "battery_import_energy": { "name": "Akku-Ladeenergie (geschätzt)" },
       "battery_export_energy": { "name": "Akku-Entladeenergie (geschätzt)" },
       "grid_import_energy": { "name": "Netzbezugsenergie (geschätzt)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Wieder mit Netz verbinden" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Wählen Sie einen Konfigurationseintrag aus, da mehr als ein TEDAPI-v1r-Eintrag geladen ist."
+    },
+    "invalid_target": {
+      "message": "Der ausgewählte Konfigurationseintrag ist kein geladener TEDAPI-v1r-Eintrag."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Der Batteriebefehl wurde als ungültig abgelehnt: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Der Batteriebefehl wurde nicht bestätigt. Prüfen Sie die pypowerwall-Protokolle auf Details zur Verbindung, Firmware-Unterstützung oder Ablehnung durch das Gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Batterieleistung vorgeben",
+      "description": "Nutzung auf eigene Gefahr: steuert die Batterieleistung direkt und setzt die Einstellungen für Notstromreserve und Netzeinspeisung außer Kraft. Laden kann Strom aus dem Netz beziehen und die Einstellung für Netzladen ignorieren. Erfordert TEDAPI v1r und kompatible Firmware. Das Gateway nimmt nach Ablauf der Dauer seinen konfigurierten Modus wieder auf. Die Bestätigung bestätigt nicht die gemessene Leistung; prüfen Sie den Sensor für die Batterieleistung.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der geladene TEDAPI-v1r-Eintrag, der gesteuert werden soll; andere Verbindungstypen werden abgelehnt. Erforderlich, wenn mehr als ein v1r-Eintrag geladen ist."
+        },
+        "power_watts": {
+          "name": "Batterieleistung",
+          "description": "Angeforderte Watt von -50000 bis 50000: positive Werte entladen, negative laden, und null hält die Batterieleistung auf null (die normale Funktion wird nicht wieder aufgenommen). Das Gateway kann Werte ablehnen, die seine Leistungsgrenzen überschreiten."
+        },
+        "duration_seconds": {
+          "name": "Dauer",
+          "description": "Ganzzahl von 1 bis 86400 Sekunden. Das Gateway kann eine niedrigere Dauergrenze erzwingen und größere Werte ablehnen. Verwenden Sie kurze Dauern und erneuern Sie sie bei Bedarf. Eine neue Vorgabe ersetzt die aktuelle Leistung und den Timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Batteriebetrieb fortsetzen",
+      "description": "Gibt eine Batterievorgabe vorzeitig frei und nimmt den konfigurierten Betriebsmodus wieder auf. Erfordert TEDAPI v1r. Bricht kein manuelles Ereignis für maximale Notstromreserve ab. Ist auch erfolgreich, wenn keine Vorgabe aktiv ist.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der geladene TEDAPI-v1r-Eintrag, der gesteuert werden soll; andere Verbindungstypen werden abgelehnt. Erforderlich, wenn mehr als ein v1r-Eintrag geladen ist."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Maximale Notstromreserve planen",
       "description": "Startet ein manuelles Notstromladen (Sturmmodus / maximale Notstromreserve) und maximiert die Akkureserve für eine festgelegte Dauer. Erfordert den TEDAPI v1r LAN-Modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der geladene TEDAPI-v1r-Eintrag, der gesteuert werden soll; andere Verbindungstypen werden abgelehnt. Erforderlich, wenn mehr als ein v1r-Eintrag geladen ist."
+        },
         "duration_seconds": {
           "name": "Dauer",
           "description": "Wie lange das maximale Notstromladen laufen soll, in Sekunden. Standardmäßig 7200 (2 Stunden)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Maximale Notstromreserve abbrechen",
-      "description": "Bricht das aktuelle manuelle Notstromladen (Sturmmodus / maximale Notstromreserve) ab, das durch schedule_max_backup gestartet wurde. Erfordert den TEDAPI v1r LAN-Modus."
+      "description": "Bricht das aktuelle manuelle Notstromladen (Sturmmodus / maximale Notstromreserve) ab, das durch schedule_max_backup gestartet wurde. Erfordert den TEDAPI v1r LAN-Modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der geladene TEDAPI-v1r-Eintrag, der gesteuert werden soll; andere Verbindungstypen werden abgelehnt. Erforderlich, wenn mehr als ein v1r-Eintrag geladen ist."
+        }
+      }
     }
   }
 }

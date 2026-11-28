@@ -78,12 +78,14 @@
         "data": {
           "host": "מארח",
           "gw_pwd": "סיסמת שער",
+          "password": "סיסמת לקוח (אופציונלי)",
           "rsa_key_path": "נתיב מפתח RSA פרטי",
           "wifi_host": "מארח גיבוי Wi-Fi (אופציונלי)"
         },
         "data_description": {
           "host": "שם מארח או כתובת IP של שער ה-Powerwall",
           "gw_pwd": "סיסמת ה-Wi-Fi המלאה של השער, המודפסת על תווית קוד ה-QR",
+          "password": "סיסמת הלקוח. אם לא תוזן, ישמשו 5 התווים האחרונים של סיסמת השער",
           "rsa_key_path": "נתיב לקובץ מפתח פרטי מסוג PEM (RSA-4096) שנוצר על ידי `python -m pypowerwall register`",
           "wifi_host": "מארח TEDAPI חלופי ברשת ה-Wi-Fi לשימוש כגיבוי"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "לא נמצא קובץ .pypowerwall.auth (Cloud) או .pypowerwall.fleetapi (FleetAPI) בתיקייה זו. הזינו את הנתיב כפי ש-Home Assistant רואה אותו, למשל /config/pypowerwall.",
       "auth_cache_not_writable": "‏Home Assistant אינו יכול לכתוב לתיקייה זו. נדרשת הרשאת כתיבה כדי לשמור אסימוני Tesla מחודשים.",
       "cannot_connect": "ההתחברות נכשלה. בדקו את פרטי החיבור ונסו שוב.",
+      "missing_password": "הזן את סיסמת השער, את סיסמת הלקוח, או את שתיהן.",
+      "rsa_key_not_found": "לא נמצא קובץ בנתיב זה. הזן את נתיב מפתח ה-RSA הפרטי כפי ש-Home Assistant רואה אותו, לדוגמה /config/tedapi_rsa_private.pem.",
       "unknown": "שגיאה לא צפויה"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "הספק פריקת סוללה" },
       "battery_energy_imported": { "name": "אנרגיית סוללה שנטענה" },
       "battery_energy_exported": { "name": "אנרגיית סוללה שנפרקה" },
+      "grid_energy_imported": { "name": "אנרגיית רשת מיובאת" },
+      "grid_energy_exported": { "name": "אנרגיית רשת מיוצאת" },
+      "solar_energy_exported": { "name": "אנרגיה סולארית שהופקה" },
+      "home_energy_imported": { "name": "אנרגיית בית שנצרכה" },
       "battery_import_energy": { "name": "אנרגיית טעינת סוללה (משוערת)" },
       "battery_export_energy": { "name": "אנרגיית פריקת סוללה (משוערת)" },
       "grid_import_energy": { "name": "אנרגיית יבוא מהרשת (משוערת)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "חיבור מחדש לרשת" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "בחר ערך תצורה, מכיוון שנטענו יותר מערך TEDAPI v1r אחד."
+    },
+    "invalid_target": {
+      "message": "ערך התצורה שנבחר אינו ערך TEDAPI v1r טעון."
+    },
+    "battery_dispatch_invalid": {
+      "message": "פקודת הסוללה נדחתה כלא תקינה: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "פקודת הסוללה לא אושרה. בדוק את יומני pypowerwall לפרטים על החיבור, תמיכת הקושחה או דחיית השער."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "שליחת הספק לסוללה",
+      "description": "שימוש על אחריותך בלבד: שולט ישירות בהספק הסוללה ומבטל את הגדרות רזרבת הגיבוי וייצוא לרשת. טעינה עשויה לשאוב חשמל מהרשת ועשויה להתעלם מהגדרת הטעינה מהרשת. דורש TEDAPI v1r וקושחה תואמת. השער חוזר למצב המוגדר שלו כשמשך הזמן מסתיים. אישור אינו מאשר הספק נמדד; בדוק את חיישן הספק של הסוללה.",
+      "fields": {
+        "config_entry_id": {
+          "name": "ערך תצורה",
+          "description": "ערך TEDAPI v1r הטעון שיישלט; סוגי חיבור אחרים נדחים. נדרש כאשר נטענו יותר מערך v1r אחד."
+        },
+        "power_watts": {
+          "name": "הספק סוללה",
+          "description": "וואט מבוקשים בין -50000 ל-50000: ערך חיובי מפריק, שלילי טוען, ואפס משאיר את הספק הסוללה על אפס (אינו מחזיר את הפעולה הרגילה). השער עשוי לדחות ערכים החורגים ממגבלות ההספק שלו."
+        },
+        "duration_seconds": {
+          "name": "משך זמן",
+          "description": "מספר שלם מ-1 עד 86400 שניות. השער עשוי לאכוף מגבלת משך נמוכה יותר ולדחות ערכים גדולים יותר. השתמש במשכים קצרים וחדש לפי הצורך. שליחה חדשה מחליפה את ההספק והטיימר הנוכחיים."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "חידוש פעולת הסוללה",
+      "description": "משחרר שליחה לסוללה בטרם עת ומחזיר את מצב ההפעלה המוגדר. דורש TEDAPI v1r. אינו מבטל אירוע גיבוי מרבי ידני. מצליח גם כאשר אין שליחה פעילה.",
+      "fields": {
+        "config_entry_id": {
+          "name": "ערך תצורה",
+          "description": "ערך TEDAPI v1r הטעון שיישלט; סוגי חיבור אחרים נדחים. נדרש כאשר נטענו יותר מערך v1r אחד."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "תזמון גיבוי מרבי",
       "description": "מפעיל אירוע גיבוי ידני (מעקב סערה / מצב גיבוי מרבי), הממקסם את רזרבת הסוללה למשך זמן קבוע. דורש מצב TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "ערך תצורה",
+          "description": "ערך TEDAPI v1r הטעון שיישלט; סוגי חיבור אחרים נדחים. נדרש כאשר נטענו יותר מערך v1r אחד."
+        },
         "duration_seconds": {
           "name": "משך זמן",
           "description": "משך הזמן שבו יפעל אירוע הגיבוי המרבי, בשניות. ברירת המחדל היא 7200 (שעתיים)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "ביטול גיבוי מרבי",
-      "description": "מבטל את אירוע הגיבוי הידני הנוכחי (מעקב סערה / מצב גיבוי מרבי) שהופעל על ידי schedule_max_backup. דורש מצב TEDAPI v1r LAN."
+      "description": "מבטל את אירוע הגיבוי הידני הנוכחי (מעקב סערה / מצב גיבוי מרבי) שהופעל על ידי schedule_max_backup. דורש מצב TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "ערך תצורה",
+          "description": "ערך TEDAPI v1r הטעון שיישלט; סוגי חיבור אחרים נדחים. נדרש כאשר נטענו יותר מערך v1r אחד."
+        }
+      }
     }
   }
 }

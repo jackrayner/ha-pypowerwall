@@ -78,12 +78,14 @@
         "data": {
           "host": "Serveris",
           "gw_pwd": "Šliuzo slaptažodis",
+          "password": "Kliento slaptažodis (neprivaloma)",
           "rsa_key_path": "RSA privataus rakto kelias",
           "wifi_host": "Atsarginis Wi-Fi serveris (neprivaloma)"
         },
         "data_description": {
           "host": "Powerwall šliuzo pagrindinio kompiuterio vardas arba IP adresas",
           "gw_pwd": "Visas šliuzo Wi-Fi slaptažodis, atspausdintas ant QR kodo etiketės",
+          "password": "Kliento slaptažodis. Jei praleidžiama, naudojami paskutiniai 5 šliuzo slaptažodžio simboliai",
           "rsa_key_path": "Kelias iki RSA-4096 privataus rakto PEM failo, sukurto naudojant `python -m pypowerwall register`",
           "wifi_host": "Alternatyvus Wi-Fi TEDAPI serveris, naudojamas atsarginiu atveju"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Šiame kataloge nerastas failas .pypowerwall.auth (Cloud) arba .pypowerwall.fleetapi (FleetAPI). Įveskite kelią taip, kaip jį mato Home Assistant, pavyzdžiui, /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant negali rašyti į šį katalogą. Atnaujintiems Tesla raktams išsaugoti reikalinga rašymo teisė.",
       "cannot_connect": "Nepavyko prisijungti. Patikrinkite ryšio duomenis ir bandykite dar kartą.",
+      "missing_password": "Įveskite šliuzo slaptažodį, kliento slaptažodį arba abu.",
+      "rsa_key_not_found": "Tame kelyje failas nerastas. Įveskite RSA privataus rakto kelią, kaip jį mato Home Assistant, pavyzdžiui, /config/tedapi_rsa_private.pem.",
       "unknown": "Netikėta klaida"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Baterijos eksportuojama galia" },
       "battery_energy_imported": { "name": "Baterijos įkrauta energija" },
       "battery_energy_exported": { "name": "Baterijos iškrauta energija" },
+      "grid_energy_imported": { "name": "Iš tinklo importuota energija" },
+      "grid_energy_exported": { "name": "Į tinklą eksportuota energija" },
+      "solar_energy_exported": { "name": "Pagaminta saulės energija" },
+      "home_energy_imported": { "name": "Suvartota namų energija" },
       "battery_import_energy": { "name": "Baterijos importuota energija (apytikslė)" },
       "battery_export_energy": { "name": "Baterijos eksportuota energija (apytikslė)" },
       "grid_import_energy": { "name": "Tinklo importuota energija (apytikslė)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Vėl prisijungti prie tinklo" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Pasirinkite konfigūracijos įrašą, nes įkeltas daugiau nei vienas TEDAPI v1r įrašas."
+    },
+    "invalid_target": {
+      "message": "Pasirinktas konfigūracijos įrašas nėra įkeltas TEDAPI v1r įrašas."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Baterijos komanda atmesta kaip neteisinga: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Baterijos komanda nebuvo patvirtinta. Ryšio, programinės įrangos palaikymo ar šliuzo atmetimo detalių ieškokite pypowerwall žurnaluose."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Valdyti baterijos galią",
+      "description": "Naudokite savo rizika: tiesiogiai valdo baterijos galią ir ignoruoja atsarginio rezervo bei eksporto į tinklą nustatymus. Įkrovimas gali naudoti elektros energiją iš tinklo ir gali ignoruoti tinklo įkrovimo nustatymą. Reikalingas TEDAPI v1r ir suderinama programinė įranga. Pasibaigus trukmei, šliuzas atnaujina sukonfigūruotą režimą. Patvirtinimas nepatvirtina išmatuotos galios; patikrinkite baterijos galios jutiklį.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigūracijos įrašas",
+          "description": "Įkeltas TEDAPI v1r įrašas, kurį valdyti; kiti ryšio tipai atmetami. Reikalingas, kai įkeltas daugiau nei vienas v1r įrašas."
+        },
+        "power_watts": {
+          "name": "Baterijos galia",
+          "description": "Prašoma vatų nuo -50000 iki 50000: teigiamas iškrauna, neigiamas kraunama, o nulis palaiko nulinę baterijos galią (įprastas veikimas neatnaujinamas). Šliuzas gali atmesti reikšmes, viršijančias jo galios ribas."
+        },
+        "duration_seconds": {
+          "name": "Trukmė",
+          "description": "Sveikasis skaičius nuo 1 iki 86400 sekundžių. Šliuzas gali taikyti trumpesnę trukmės ribą ir atmesti didesnes reikšmes. Naudokite trumpas trukmes ir atnaujinkite pagal poreikį. Naujas valdymas pakeičia dabartinę galią ir laikmatį."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Atnaujinti baterijos veikimą",
+      "description": "Anksčiau atleidžia baterijos valdymą ir atnaujina sukonfigūruotą veikimo režimą. Reikalingas TEDAPI v1r. Neatšaukia rankinio maksimalaus atsarginio režimo įvykio. Sėkminga ir tada, kai valdymas neaktyvus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigūracijos įrašas",
+          "description": "Įkeltas TEDAPI v1r įrašas, kurį valdyti; kiti ryšio tipai atmetami. Reikalingas, kai įkeltas daugiau nei vienas v1r įrašas."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Suplanuoti maksimalų atsarginį maitinimą",
       "description": "Pradeda rankiniu būdu paleidžiamą atsarginio maitinimo įvykį (audros stebėjimo / maksimalaus atsarginio maitinimo režimas), kuris nustatytam laikotarpiui padidina baterijos rezervą iki maksimumo. Reikalingas TEDAPI v1r LAN režimas.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigūracijos įrašas",
+          "description": "Įkeltas TEDAPI v1r įrašas, kurį valdyti; kiti ryšio tipai atmetami. Reikalingas, kai įkeltas daugiau nei vienas v1r įrašas."
+        },
         "duration_seconds": {
           "name": "Trukmė",
           "description": "Kiek laiko (sekundėmis) turėtų trukti maksimalaus atsarginio maitinimo įvykis. Numatytoji reikšmė – 7200 (2 valandos)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Atšaukti maksimalų atsarginį maitinimą",
-      "description": "Atšaukia esamą rankiniu būdu pradėtą atsarginio maitinimo įvykį (audros stebėjimo / maksimalaus atsarginio maitinimo režimas), pradėtą naudojant „schedule_max_backup“. Reikalingas TEDAPI v1r LAN režimas."
+      "description": "Atšaukia esamą rankiniu būdu pradėtą atsarginio maitinimo įvykį (audros stebėjimo / maksimalaus atsarginio maitinimo režimas), pradėtą naudojant „schedule_max_backup“. Reikalingas TEDAPI v1r LAN režimas.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigūracijos įrašas",
+          "description": "Įkeltas TEDAPI v1r įrašas, kurį valdyti; kiti ryšio tipai atmetami. Reikalingas, kai įkeltas daugiau nei vienas v1r įrašas."
+        }
+      }
     }
   }
 }

@@ -78,12 +78,14 @@
         "data": {
           "host": "Hôte",
           "gw_pwd": "Mot de passe de la passerelle",
+          "password": "Mot de passe client (facultatif)",
           "rsa_key_path": "Chemin de la clé privée RSA",
           "wifi_host": "Hôte Wi-Fi de secours (facultatif)"
         },
         "data_description": {
           "host": "Nom d'hôte ou adresse IP de la passerelle Powerwall",
           "gw_pwd": "Mot de passe Wi-Fi complet de la passerelle, imprimé sur l'étiquette QR",
+          "password": "Mot de passe client. S'il est omis, les 5 derniers caractères du mot de passe de la passerelle sont utilisés",
           "rsa_key_path": "Chemin vers le fichier PEM de la clé privée RSA-4096 généré par `python -m pypowerwall register`",
           "wifi_host": "Hôte TEDAPI Wi-Fi alternatif utilisé en secours"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Aucun fichier .pypowerwall.auth (Cloud) ni .pypowerwall.fleetapi (FleetAPI) trouvé dans ce répertoire. Saisissez le chemin tel que Home Assistant le voit, par exemple /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant ne peut pas écrire dans ce répertoire. L'accès en écriture est nécessaire pour enregistrer les jetons Tesla renouvelés.",
       "cannot_connect": "Échec de la connexion. Vérifiez les informations de connexion et réessayez.",
+      "missing_password": "Saisissez le mot de passe de la passerelle, le mot de passe client, ou les deux.",
+      "rsa_key_not_found": "Aucun fichier trouvé à ce chemin. Saisissez le chemin de la clé privée RSA tel que Home Assistant le voit, par exemple /config/tedapi_rsa_private.pem.",
       "unknown": "Erreur inattendue"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Puissance de décharge de la batterie" },
       "battery_energy_imported": { "name": "Énergie chargée dans la batterie" },
       "battery_energy_exported": { "name": "Énergie déchargée de la batterie" },
+      "grid_energy_imported": { "name": "Énergie importée du réseau" },
+      "grid_energy_exported": { "name": "Énergie exportée vers le réseau" },
+      "solar_energy_exported": { "name": "Énergie solaire produite" },
+      "home_energy_imported": { "name": "Énergie consommée par le foyer" },
       "battery_import_energy": { "name": "Énergie de charge de la batterie (estimée)" },
       "battery_export_energy": { "name": "Énergie de décharge de la batterie (estimée)" },
       "grid_import_energy": { "name": "Énergie importée du réseau (estimée)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Se reconnecter au réseau" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Sélectionnez une entrée de configuration, car plusieurs entrées TEDAPI v1r sont chargées."
+    },
+    "invalid_target": {
+      "message": "L'entrée de configuration sélectionnée n'est pas une entrée TEDAPI v1r chargée."
+    },
+    "battery_dispatch_invalid": {
+      "message": "La commande de batterie a été rejetée comme invalide : {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "La commande de batterie n'a pas été acquittée. Consultez les journaux de pypowerwall pour les détails sur la connexion, la prise en charge du micrologiciel ou le rejet par la passerelle."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Envoyer la puissance de la batterie",
+      "description": "À utiliser à vos risques et périls : contrôle directement la puissance de la batterie et remplace les réglages de réserve de sauvegarde et d'exportation vers le réseau. La charge peut puiser sur le réseau et ignorer le réglage de charge depuis le réseau. Nécessite TEDAPI v1r et un micrologiciel compatible. La passerelle reprend son mode configuré à la fin de la durée. L'acquittement ne confirme pas la puissance mesurée ; vérifiez le capteur de puissance de la batterie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée TEDAPI v1r chargée à contrôler ; les autres types de connexion sont rejetés. Obligatoire lorsque plusieurs entrées v1r sont chargées."
+        },
+        "power_watts": {
+          "name": "Puissance de la batterie",
+          "description": "Watts demandés de -50000 à 50000 : les valeurs positives déchargent, les négatives chargent, et zéro maintient la puissance de la batterie à zéro (cela ne rétablit pas le fonctionnement normal). La passerelle peut rejeter les valeurs qui dépassent ses limites de puissance."
+        },
+        "duration_seconds": {
+          "name": "Durée",
+          "description": "Entier de 1 à 86400 secondes. La passerelle peut imposer une durée minimale plus basse et rejeter des valeurs plus grandes. Utilisez de courtes durées et renouvelez si nécessaire. Un nouvel envoi remplace la puissance et la minuterie en cours."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Reprendre le fonctionnement de la batterie",
+      "description": "Libère un envoi à la batterie avant son terme et rétablit le mode de fonctionnement configuré. Nécessite TEDAPI v1r. N'annule pas un événement de sauvegarde maximale manuel. Réussit aussi lorsqu'aucun envoi n'est actif.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée TEDAPI v1r chargée à contrôler ; les autres types de connexion sont rejetés. Obligatoire lorsque plusieurs entrées v1r sont chargées."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Planifier une sauvegarde maximale",
       "description": "Démarre un événement de sauvegarde manuel (mode veille tempête / sauvegarde maximale), en maximisant la réserve de batterie pendant une durée fixe. Nécessite le mode TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée TEDAPI v1r chargée à contrôler ; les autres types de connexion sont rejetés. Obligatoire lorsque plusieurs entrées v1r sont chargées."
+        },
         "duration_seconds": {
           "name": "Durée",
           "description": "Durée d'exécution de l'événement de sauvegarde maximale, en secondes. Par défaut 7200 (2 heures)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Annuler la sauvegarde maximale",
-      "description": "Annule l'événement de sauvegarde manuel en cours (mode veille tempête / sauvegarde maximale) démarré par schedule_max_backup. Nécessite le mode TEDAPI v1r LAN."
+      "description": "Annule l'événement de sauvegarde manuel en cours (mode veille tempête / sauvegarde maximale) démarré par schedule_max_backup. Nécessite le mode TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée TEDAPI v1r chargée à contrôler ; les autres types de connexion sont rejetés. Obligatoire lorsque plusieurs entrées v1r sont chargées."
+        }
+      }
     }
   }
 }

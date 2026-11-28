@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Kata sandi gateway",
+          "password": "Kata sandi pelanggan (opsional)",
           "rsa_key_path": "Jalur kunci privat RSA",
           "wifi_host": "Host cadangan WiFi (opsional)"
         },
         "data_description": {
           "host": "Nama host atau alamat IP gateway Powerwall",
           "gw_pwd": "Kata sandi Wi-Fi gateway lengkap yang tercetak pada label QR",
+          "password": "Kata sandi pelanggan. Jika dihilangkan, 5 karakter terakhir kata sandi gateway akan digunakan",
           "rsa_key_path": "Jalur ke berkas PEM kunci privat RSA-4096 yang dihasilkan oleh `python -m pypowerwall register`",
           "wifi_host": "Host TEDAPI WiFi alternatif sebagai cadangan"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Tidak ada berkas .pypowerwall.auth (Cloud) atau .pypowerwall.fleetapi (FleetAPI) di direktori tersebut. Masukkan jalur seperti yang dilihat Home Assistant, misalnya /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant tidak dapat menulis ke direktori tersebut. Akses tulis diperlukan untuk menyimpan token Tesla yang diperbarui.",
       "cannot_connect": "Gagal terhubung. Periksa detail koneksi dan coba lagi.",
+      "missing_password": "Masukkan kata sandi gateway, kata sandi pelanggan, atau keduanya.",
+      "rsa_key_not_found": "Tidak ada berkas yang ditemukan di jalur tersebut. Masukkan jalur ke kunci privat RSA seperti yang dilihat Home Assistant, misalnya /config/tedapi_rsa_private.pem.",
       "unknown": "Terjadi kesalahan yang tidak terduga"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Daya ekspor baterai" },
       "battery_energy_imported": { "name": "Energi baterai yang diisi" },
       "battery_energy_exported": { "name": "Energi baterai yang dikeluarkan" },
+      "grid_energy_imported": { "name": "Energi jaringan diimpor" },
+      "grid_energy_exported": { "name": "Energi jaringan diekspor" },
+      "solar_energy_exported": { "name": "Energi surya dihasilkan" },
+      "home_energy_imported": { "name": "Energi rumah dikonsumsi" },
       "battery_import_energy": { "name": "Energi impor baterai (estimasi)" },
       "battery_export_energy": { "name": "Energi ekspor baterai (estimasi)" },
       "grid_import_energy": { "name": "Energi impor jaringan listrik (estimasi)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Sambungkan kembali ke jaringan listrik" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Pilih entri konfigurasi karena lebih dari satu entri TEDAPI v1r dimuat."
+    },
+    "invalid_target": {
+      "message": "Entri konfigurasi yang dipilih bukan entri TEDAPI v1r yang dimuat."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Perintah baterai ditolak karena tidak valid: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Perintah baterai tidak diakui. Periksa log pypowerwall untuk detail koneksi, dukungan firmware, atau penolakan dari gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Dispatch daya baterai",
+      "description": "Gunakan dengan risiko sendiri: secara langsung mengendalikan daya baterai dan menimpa pengaturan cadangan siaga serta ekspor ke jaringan. Pengisian dapat menarik daya dari jaringan dan dapat mengabaikan pengaturan pengisian dari jaringan. Memerlukan TEDAPI v1r dan firmware yang kompatibel. Gateway melanjutkan mode yang dikonfigurasi saat durasi berakhir. Pengakuan tidak memastikan daya terukur; periksa sensor daya baterai.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entri konfigurasi",
+          "description": "Entri TEDAPI v1r yang dimuat untuk dikendalikan; jenis koneksi lain ditolak. Wajib jika lebih dari satu entri v1r dimuat."
+        },
+        "power_watts": {
+          "name": "Daya baterai",
+          "description": "Watt yang diminta dari -50000 hingga 50000: nilai positif mengosongkan, negatif mengisi, dan nol menahan daya baterai di nol (tidak melanjutkan operasi normal). Gateway dapat menolak nilai yang melebihi batas dayanya."
+        },
+        "duration_seconds": {
+          "name": "Durasi",
+          "description": "Bilangan bulat dari 1 hingga 86400 detik. Gateway dapat menerapkan batas durasi yang lebih rendah dan menolak nilai yang lebih besar. Gunakan durasi singkat dan perbarui sesuai kebutuhan. Dispatch baru menggantikan daya dan pengatur waktu yang sedang berjalan."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Lanjutkan operasi baterai",
+      "description": "Melepaskan dispatch baterai lebih awal dan melanjutkan mode operasi yang dikonfigurasi. Memerlukan TEDAPI v1r. Tidak membatalkan peristiwa cadangan maksimum manual. Juga berhasil ketika tidak ada dispatch yang aktif.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entri konfigurasi",
+          "description": "Entri TEDAPI v1r yang dimuat untuk dikendalikan; jenis koneksi lain ditolak. Wajib jika lebih dari satu entri v1r dimuat."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Jadwalkan cadangan maksimum",
       "description": "Memulai peristiwa cadangan manual (mode storm watch / cadangan maksimum), memaksimalkan cadangan baterai selama durasi tertentu. Memerlukan mode TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Entri konfigurasi",
+          "description": "Entri TEDAPI v1r yang dimuat untuk dikendalikan; jenis koneksi lain ditolak. Wajib jika lebih dari satu entri v1r dimuat."
+        },
         "duration_seconds": {
           "name": "Durasi",
           "description": "Berapa lama peristiwa cadangan maksimum berjalan, dalam detik. Standarnya adalah 7200 (2 jam)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Batalkan cadangan maksimum",
-      "description": "Membatalkan peristiwa cadangan manual (mode storm watch / cadangan maksimum) yang sedang berjalan, yang dimulai oleh schedule_max_backup. Memerlukan mode TEDAPI v1r LAN."
+      "description": "Membatalkan peristiwa cadangan manual (mode storm watch / cadangan maksimum) yang sedang berjalan, yang dimulai oleh schedule_max_backup. Memerlukan mode TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entri konfigurasi",
+          "description": "Entri TEDAPI v1r yang dimuat untuk dikendalikan; jenis koneksi lain ditolak. Wajib jika lebih dari satu entri v1r dimuat."
+        }
+      }
     }
   }
 }

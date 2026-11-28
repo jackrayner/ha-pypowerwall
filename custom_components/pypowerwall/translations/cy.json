@@ -78,12 +78,14 @@
         "data": {
           "host": "Gwesteiwr",
           "gw_pwd": "Cyfrinair porth",
+          "password": "Cyfrinair cwsmer (dewisol)",
           "rsa_key_path": "Llwybr allwedd breifat RSA",
           "wifi_host": "Gwesteiwr WiFi wrth gefn (dewisol)"
         },
         "data_description": {
           "host": "Enw gwesteiwr neu gyfeiriad IP porth y Powerwall",
           "gw_pwd": "Cyfrinair Wi-Fi llawn y porth wedi'i argraffu ar y label QR",
+          "password": "Cyfrinair cwsmer. Os caiff ei hepgor, defnyddir 5 nod olaf cyfrinair y porth",
           "rsa_key_path": "Llwybr i'r ffeil PEM allwedd breifat RSA-4096 a gynhyrchwyd gan `python -m pypowerwall register`",
           "wifi_host": "Gwesteiwr TEDAPI WiFi arall i droi ato wrth gefn"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Heb ganfod ffeil .pypowerwall.auth (Cloud) na .pypowerwall.fleetapi (FleetAPI) yn y cyfeiriadur hwnnw. Rhowch y llwybr fel mae Home Assistant yn ei weld, er enghraifft /config/pypowerwall.",
       "auth_cache_not_writable": "Ni all Home Assistant ysgrifennu i'r cyfeiriadur hwnnw. Mae angen mynediad ysgrifennu i gadw tocynnau Tesla wedi'u hadnewyddu.",
       "cannot_connect": "Wedi methu cysylltu. Gwiriwch fanylion y cysylltiad a rhowch gynnig arall arni.",
+      "missing_password": "Rhowch gyfrinair y porth, cyfrinair y cwsmer, neu'r ddau.",
+      "rsa_key_not_found": "Ni chanfuwyd ffeil yn y llwybr hwnnw. Rhowch lwybr yr allwedd breifat RSA fel y mae Home Assistant yn ei weld, er enghraifft /config/tedapi_rsa_private.pem.",
       "unknown": "Gwall annisgwyl"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Pŵer allforio batri" },
       "battery_energy_imported": { "name": "Ynni batri wedi'i wefru" },
       "battery_energy_exported": { "name": "Ynni batri wedi'i ddadwefru" },
+      "grid_energy_imported": { "name": "Ynni grid a fewnforiwyd" },
+      "grid_energy_exported": { "name": "Ynni grid a allforiwyd" },
+      "solar_energy_exported": { "name": "Ynni solar a gynhyrchwyd" },
+      "home_energy_imported": { "name": "Ynni cartref a ddefnyddiwyd" },
       "battery_import_energy": { "name": "Ynni mewnforio batri (amcangyfrifedig)" },
       "battery_export_energy": { "name": "Ynni allforio batri (amcangyfrifedig)" },
       "grid_import_energy": { "name": "Ynni mewnforio grid (amcangyfrifedig)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Ailgysylltu â'r grid" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Dewiswch gofnod ffurfweddu oherwydd bod mwy nag un cofnod TEDAPI v1r wedi'i lwytho."
+    },
+    "invalid_target": {
+      "message": "Nid yw'r cofnod ffurfweddu a ddewiswyd yn gofnod TEDAPI v1r sydd wedi'i lwytho."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Gwrthodwyd y gorchymyn batri fel un annilys: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Ni chadarnhawyd y gorchymyn batri. Gwiriwch logiau pypowerwall am fanylion cysylltiad, cefnogaeth cadarnwedd, neu wrthodiad y porth."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Anfon pŵer batri",
+      "description": "Defnyddiwch ar eich menter eich hun: mae'n rheoli pŵer y batri'n uniongyrchol ac yn diystyru gosodiadau cronfa wrth gefn ac allforio i'r grid. Gall gwefru dynnu o'r grid ac anwybyddu'r gosodiad gwefru o'r grid. Mae angen TEDAPI v1r a chadarnwedd cydnaws. Mae'r porth yn ailddechrau ei fodd wedi'i ffurfweddu pan ddaw'r hyd i ben. Nid yw cydnabyddiaeth yn cadarnhau pŵer a fesurwyd; gwiriwch synhwyrydd pŵer y batri.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cofnod ffurfweddu",
+          "description": "Y cofnod TEDAPI v1r wedi'i lwytho i'w reoli; gwrthodir mathau eraill o gysylltiad. Yn ofynnol pan fydd mwy nag un cofnod v1r wedi'i lwytho."
+        },
+        "power_watts": {
+          "name": "Pŵer batri",
+          "description": "Wat a ofynnwyd amdanynt o -50000 i 50000: mae positif yn rhyddhau, mae negatif yn gwefru, ac mae sero yn cadw pŵer batri ar sero (nid yw'n ailddechrau gweithrediad arferol). Gall y porth wrthod gwerthoedd sy'n fwy na'i derfynau pŵer."
+        },
+        "duration_seconds": {
+          "name": "Hyd",
+          "description": "Cyfanrif o 1 i 86400 eiliad. Efallai y bydd y porth yn gorfodi terfyn hyd is ac yn gwrthod gwerthoedd mwy. Defnyddiwch hydoedd byr ac adnewyddwch yn ôl yr angen. Mae anfoniad newydd yn disodli'r pŵer a'r amserydd presennol."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Ailddechrau gweithrediad batri",
+      "description": "Yn rhyddhau anfoniad batri yn gynnar ac yn ailddechrau'r modd gweithredu wedi'i ffurfweddu. Mae angen TEDAPI v1r. Nid yw'n canslo digwyddiad uchafswm wrth gefn â llaw. Mae'n llwyddo hefyd pan nad oes anfoniad gweithredol.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cofnod ffurfweddu",
+          "description": "Y cofnod TEDAPI v1r wedi'i lwytho i'w reoli; gwrthodir mathau eraill o gysylltiad. Yn ofynnol pan fydd mwy nag un cofnod v1r wedi'i lwytho."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Trefnu uchafswm wrth gefn",
       "description": "Yn dechrau digwyddiad wrth gefn â llaw (gwylio storm / modd uchafswm wrth gefn), gan uchafu cronfa wrth gefn y batri am gyfnod penodol. Mae angen modd TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Cofnod ffurfweddu",
+          "description": "Y cofnod TEDAPI v1r wedi'i lwytho i'w reoli; gwrthodir mathau eraill o gysylltiad. Yn ofynnol pan fydd mwy nag un cofnod v1r wedi'i lwytho."
+        },
         "duration_seconds": {
           "name": "Hyd",
           "description": "Am ba hyd y dylai'r digwyddiad uchafswm wrth gefn redeg, mewn eiliadau. Y rhagosodiad yw 7200 (2 awr)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Canslo uchafswm wrth gefn",
-      "description": "Yn canslo'r digwyddiad wrth gefn â llaw cyfredol (gwylio storm / modd uchafswm wrth gefn) a gychwynnwyd gan schedule_max_backup. Mae angen modd TEDAPI v1r LAN."
+      "description": "Yn canslo'r digwyddiad wrth gefn â llaw cyfredol (gwylio storm / modd uchafswm wrth gefn) a gychwynnwyd gan schedule_max_backup. Mae angen modd TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cofnod ffurfweddu",
+          "description": "Y cofnod TEDAPI v1r wedi'i lwytho i'w reoli; gwrthodir mathau eraill o gysylltiad. Yn ofynnol pan fydd mwy nag un cofnod v1r wedi'i lwytho."
+        }
+      }
     }
   }
 }
