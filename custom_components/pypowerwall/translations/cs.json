@@ -78,12 +78,14 @@
         "data": {
           "host": "Hostitel",
           "gw_pwd": "Heslo brány",
+          "password": "Zákaznické heslo (volitelné)",
           "rsa_key_path": "Cesta k soukromému klíči RSA",
           "wifi_host": "Záložní Wi-Fi hostitel (volitelné)"
         },
         "data_description": {
           "host": "Název hostitele nebo IP adresa brány Powerwall",
           "gw_pwd": "Celé Wi-Fi heslo brány vytištěné na štítku s QR kódem",
+          "password": "Zákaznické heslo. Pokud je vynechán, použijí se posledních 5 znaků hesla brány",
           "rsa_key_path": "Cesta k souboru soukromého klíče RSA-4096 ve formátu PEM vytvořenému příkazem `python -m pypowerwall register`",
           "wifi_host": "Alternativní Wi-Fi hostitel TEDAPI pro záložní připojení"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "V tomto adresáři nebyl nalezen soubor .pypowerwall.auth (Cloud) ani .pypowerwall.fleetapi (FleetAPI). Zadejte cestu tak, jak ji vidí Home Assistant, například /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant nemůže do tohoto adresáře zapisovat. K uložení obnovených tokenů Tesla potřebuje oprávnění k zápisu.",
       "cannot_connect": "Připojení se nezdařilo. Zkontrolujte údaje o připojení a zkuste to znovu.",
+      "missing_password": "Zadejte heslo brány, zákaznické heslo nebo obojí.",
+      "rsa_key_not_found": "Na této cestě nebyl nalezen žádný soubor. Zadejte cestu k privátnímu klíči RSA tak, jak ji vidí Home Assistant, například /config/tedapi_rsa_private.pem.",
       "unknown": "Neočekávaná chyba"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Výkon vybíjení baterie" },
       "battery_energy_imported": { "name": "Energie nabitá do baterie" },
       "battery_energy_exported": { "name": "Energie vybitá z baterie" },
+      "grid_energy_imported": { "name": "Energie odebraná ze sítě" },
+      "grid_energy_exported": { "name": "Energie dodaná do sítě" },
+      "solar_energy_exported": { "name": "Vyrobená solární energie" },
+      "home_energy_imported": { "name": "Spotřebovaná energie domu" },
       "battery_import_energy": { "name": "Energie nabíjení baterie (odhad)" },
       "battery_export_energy": { "name": "Energie vybíjení baterie (odhad)" },
       "grid_import_energy": { "name": "Energie odebraná ze sítě (odhad)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Znovu připojit k síti" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Vyberte položku konfigurace, protože je načteno více položek TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "Vybraná položka konfigurace není načtená položka TEDAPI v1r."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Příkaz pro baterii byl odmítnut jako neplatný: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Příkaz pro baterii nebyl potvrzen. Zkontrolujte protokoly pypowerwall, zda neobsahují podrobnosti o připojení, podpoře firmwaru nebo odmítnutí bránou."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Řídit výkon baterie",
+      "description": "Používejte na vlastní riziko: přímo řídí výkon baterie a přepisuje nastavení záložní rezervy a exportu do sítě. Nabíjení může čerpat energii ze sítě a může ignorovat nastavení nabíjení ze sítě. Vyžaduje TEDAPI v1r a kompatibilní firmware. Brána po skončení doby trvání obnoví svůj nakonfigurovaný režim. Potvrzení nepotvrzuje naměřený výkon; zkontrolujte senzor výkonu baterie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Položka konfigurace",
+          "description": "Načtená položka TEDAPI v1r, která se má ovládat; ostatní typy připojení jsou odmítnuty. Povinné, pokud je načteno více položek v1r."
+        },
+        "power_watts": {
+          "name": "Výkon baterie",
+          "description": "Požadovaný výkon ve wattech od -50000 do 50000: kladné hodnoty vybíjejí, záporné nabíjejí a nula udržuje výkon baterie na nule (neobnovuje běžný provoz). Brána může odmítnout hodnoty, které překračují její výkonové limity."
+        },
+        "duration_seconds": {
+          "name": "Doba trvání",
+          "description": "Celé číslo od 1 do 86400 sekund. Brána může vynutit nižší limit doby trvání a větší hodnoty odmítnout. Používejte krátké doby trvání a v případě potřeby je obnovujte. Nový příkaz nahradí aktuální výkon a časovač."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Obnovit provoz baterie",
+      "description": "Předčasně ukončí řízení baterie a obnoví nakonfigurovaný provozní režim. Vyžaduje TEDAPI v1r. Neruší ruční událost maximální zálohy. Uspěje, i když není aktivní žádné řízení.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Položka konfigurace",
+          "description": "Načtená položka TEDAPI v1r, která se má ovládat; ostatní typy připojení jsou odmítnuty. Povinné, pokud je načteno více položek v1r."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Naplánovat maximální zálohu",
       "description": "Spustí ruční záložní událost (režim sledování bouře / maximální záloha), která na pevně danou dobu maximalizuje rezervu baterie. Vyžaduje režim TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Položka konfigurace",
+          "description": "Načtená položka TEDAPI v1r, která se má ovládat; ostatní typy připojení jsou odmítnuty. Povinné, pokud je načteno více položek v1r."
+        },
         "duration_seconds": {
           "name": "Doba trvání",
           "description": "Jak dlouho má událost maximální zálohy trvat, v sekundách. Výchozí hodnota je 7200 (2 hodiny)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Zrušit maximální zálohu",
-      "description": "Zruší aktuální ruční záložní událost (režim sledování bouře / maximální záloha) spuštěnou pomocí schedule_max_backup. Vyžaduje režim TEDAPI v1r LAN."
+      "description": "Zruší aktuální ruční záložní událost (režim sledování bouře / maximální záloha) spuštěnou pomocí schedule_max_backup. Vyžaduje režim TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Položka konfigurace",
+          "description": "Načtená položka TEDAPI v1r, která se má ovládat; ostatní typy připojení jsou odmítnuty. Povinné, pokud je načteno více položek v1r."
+        }
+      }
     }
   }
 }

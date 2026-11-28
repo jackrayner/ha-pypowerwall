@@ -78,12 +78,14 @@
         "data": {
           "host": "Amfitrió",
           "gw_pwd": "Contrasenya de la passarel·la",
+          "password": "Contrasenya del client (opcional)",
           "rsa_key_path": "Camí de la clau privada RSA",
           "wifi_host": "Amfitrió Wi-Fi de reserva (opcional)"
         },
         "data_description": {
           "host": "Nom d'amfitrió o adreça IP de la passarel·la Powerwall",
           "gw_pwd": "Contrasenya Wi-Fi completa de la passarel·la impresa a l'etiqueta QR",
+          "password": "Contrasenya del client. Si s'omet, s'utilitzen els 5 últims caràcters de la contrasenya de la passarel·la",
           "rsa_key_path": "Camí del fitxer PEM de la clau privada RSA-4096 generat per `python -m pypowerwall register`",
           "wifi_host": "Amfitrió TEDAPI Wi-Fi alternatiu per a la reserva"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "No s'ha trobat cap fitxer .pypowerwall.auth (Cloud) ni .pypowerwall.fleetapi (FleetAPI) en aquest directori. Introduïu la ruta tal com la veu Home Assistant, per exemple /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant no pot escriure en aquest directori. Necessita accés d'escriptura per desar els tokens de Tesla actualitzats.",
       "cannot_connect": "No s'ha pogut connectar. Comproveu les dades de connexió i torneu-ho a provar.",
+      "missing_password": "Introduïu la contrasenya de la passarel·la, la contrasenya del client o les dues.",
+      "rsa_key_not_found": "No s'ha trobat cap fitxer en aquest camí. Introduïu el camí de la clau privada RSA tal com la veu Home Assistant, per exemple /config/tedapi_rsa_private.pem.",
       "unknown": "Error inesperat"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Potència d'exportació de la bateria" },
       "battery_energy_imported": { "name": "Energia carregada a la bateria" },
       "battery_energy_exported": { "name": "Energia descarregada de la bateria" },
+      "grid_energy_imported": { "name": "Energia importada de la xarxa" },
+      "grid_energy_exported": { "name": "Energia exportada a la xarxa" },
+      "solar_energy_exported": { "name": "Energia solar produïda" },
+      "home_energy_imported": { "name": "Energia consumida a casa" },
       "battery_import_energy": { "name": "Energia d'importació de la bateria (estimada)" },
       "battery_export_energy": { "name": "Energia d'exportació de la bateria (estimada)" },
       "grid_import_energy": { "name": "Energia d'importació de la xarxa (estimada)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Torna't a connectar a la xarxa" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Seleccioneu una entrada de configuració perquè hi ha més d'una entrada TEDAPI v1r carregada."
+    },
+    "invalid_target": {
+      "message": "L'entrada de configuració seleccionada no és una entrada TEDAPI v1r carregada."
+    },
+    "battery_dispatch_invalid": {
+      "message": "L'ordre de la bateria ha estat rebutjada com a no vàlida: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "L'ordre de la bateria no ha estat confirmada. Consulteu els registres de pypowerwall per veure els detalls de connexió, de compatibilitat del firmware o de rebuig de la passarel·la."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Envia la potència de la bateria",
+      "description": "Utilitzeu-ho sota la vostra responsabilitat: controla directament la potència de la bateria i anul·la la configuració de la reserva de seguretat i de l'exportació a la xarxa. La càrrega pot consumir energia de la xarxa i pot ignorar la configuració de càrrega des de la xarxa. Requereix TEDAPI v1r i un firmware compatible. La passarel·la reprèn el mode configurat quan acaba la durada. La confirmació no confirma la potència mesurada; consulteu el sensor de potència de la bateria.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuració",
+          "description": "L'entrada TEDAPI v1r carregada que cal controlar; els altres tipus de connexió es rebutgen. Obligatori quan hi ha més d'una entrada v1r carregada."
+        },
+        "power_watts": {
+          "name": "Potència de la bateria",
+          "description": "Watts sol·licitats de -50000 a 50000: els valors positius descarreguen, els negatius carreguen, i zero manté la potència de la bateria a zero (no reprèn el funcionament normal). La passarel·la pot rebutjar els valors que superin els seus límits de potència."
+        },
+        "duration_seconds": {
+          "name": "Durada",
+          "description": "Enter de 1 a 86400 segons. La passarel·la pot aplicar un límit de durada inferior i rebutjar valors més grans. Utilitzeu durades curtes i renoveu-les quan calgui. Un nou enviament substitueix la potència actual i el temporitzador."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Reprèn el funcionament de la bateria",
+      "description": "Allibera abans d'hora un enviament de la bateria i reprèn el mode de funcionament configurat. Requereix TEDAPI v1r. No cancel·la un esdeveniment manual de reserva màxima. També té èxit quan no hi ha cap enviament actiu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuració",
+          "description": "L'entrada TEDAPI v1r carregada que cal controlar; els altres tipus de connexió es rebutgen. Obligatori quan hi ha més d'una entrada v1r carregada."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Programa la reserva màxima",
       "description": "Inicia un esdeveniment de reserva manual (vigilància de tempesta / mode de reserva màxima), que maximitza la reserva de la bateria durant un període fix. Requereix el mode TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuració",
+          "description": "L'entrada TEDAPI v1r carregada que cal controlar; els altres tipus de connexió es rebutgen. Obligatori quan hi ha més d'una entrada v1r carregada."
+        },
         "duration_seconds": {
           "name": "Durada",
           "description": "Quant de temps ha de durar l'esdeveniment de reserva màxima, en segons. Per defecte és 7200 (2 hores)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Cancel·la la reserva màxima",
-      "description": "Cancel·la l'esdeveniment de reserva manual actual (vigilància de tempesta / mode de reserva màxima) iniciat per schedule_max_backup. Requereix el mode TEDAPI v1r LAN."
+      "description": "Cancel·la l'esdeveniment de reserva manual actual (vigilància de tempesta / mode de reserva màxima) iniciat per schedule_max_backup. Requereix el mode TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuració",
+          "description": "L'entrada TEDAPI v1r carregada que cal controlar; els altres tipus de connexió es rebutgen. Obligatori quan hi ha més d'una entrada v1r carregada."
+        }
+      }
     }
   }
 }

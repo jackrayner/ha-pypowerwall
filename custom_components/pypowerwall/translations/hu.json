@@ -78,12 +78,14 @@
         "data": {
           "host": "Gazdagép",
           "gw_pwd": "Átjáró jelszava",
+          "password": "Ügyfél jelszó (opcionális)",
           "rsa_key_path": "RSA privát kulcs elérési útja",
           "wifi_host": "WiFi tartalék gazdagép (opcionális)"
         },
         "data_description": {
           "host": "A Powerwall átjáró állomásneve vagy IP-címe",
           "gw_pwd": "A QR-címkén nyomtatott teljes átjáró Wi-Fi jelszó",
+          "password": "Ügyfél jelszó. Ha nincs megadva, az átjáró jelszavának utolsó 5 karakterét használja",
           "rsa_key_path": "A `python -m pypowerwall register` által létrehozott RSA-4096 privát kulcs PEM-fájl elérési útja",
           "wifi_host": "Alternatív WiFi TEDAPI gazdagép, amelyre tartalékként vissza lehet váltani"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Nem található .pypowerwall.auth (Cloud) vagy .pypowerwall.fleetapi (FleetAPI) fájl a megadott könyvtárban. Az elérési utat úgy add meg, ahogy a Home Assistant látja, például /config/pypowerwall.",
       "auth_cache_not_writable": "A Home Assistant nem tud írni ebbe a könyvtárba. A megújított Tesla-tokenek mentéséhez írási jogosultság szükséges.",
       "cannot_connect": "Sikertelen kapcsolódás. Ellenőrizze a kapcsolat adatait, és próbálja újra.",
+      "missing_password": "Adja meg az átjáró jelszavát, az ügyfél jelszavát vagy mindkettőt.",
+      "rsa_key_not_found": "Nem található fájl ezen az elérési úton. Adja meg az RSA privát kulcs elérési útját úgy, ahogy a Home Assistant látja, például /config/tedapi_rsa_private.pem.",
       "unknown": "Váratlan hiba"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Akkumulátor kisütési teljesítménye" },
       "battery_energy_imported": { "name": "Akkumulátorba töltött energia" },
       "battery_energy_exported": { "name": "Akkumulátorból kisütött energia" },
+      "grid_energy_imported": { "name": "Hálózatból importált energia" },
+      "grid_energy_exported": { "name": "Hálózatba exportált energia" },
+      "solar_energy_exported": { "name": "Termelt napenergia" },
+      "home_energy_imported": { "name": "Elfogyasztott otthoni energia" },
       "battery_import_energy": { "name": "Akkumulátor töltési energiája (becsült)" },
       "battery_export_energy": { "name": "Akkumulátor kisütési energiája (becsült)" },
       "grid_import_energy": { "name": "Hálózatból vételezett energia (becsült)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Újracsatlakozás a hálózathoz" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Válasszon konfigurációs bejegyzést, mert több TEDAPI v1r bejegyzés is be van töltve."
+    },
+    "invalid_target": {
+      "message": "A kiválasztott konfigurációs bejegyzés nem betöltött TEDAPI v1r bejegyzés."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Az akkumulátor-parancsot érvénytelenként elutasították: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Az akkumulátor-parancsot nem nyugtázta a rendszer. Ellenőrizze a pypowerwall naplóit a kapcsolat, a firmware-támogatás vagy az átjáró általi elutasítás részleteiért."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Akkumulátor teljesítményének vezérlése",
+      "description": "Saját felelősségre használja: közvetlenül szabályozza az akkumulátor teljesítményét, és felülírja a tartalék és a hálózatba táplálás beállításait. A töltés a hálózatból vehet energiát, és figyelmen kívül hagyhatja a hálózatról történő töltés beállítását. TEDAPI v1r és kompatibilis firmware szükséges. Az átjáró az időtartam lejártakor visszatér a beállított üzemmódjába. A visszaigazolás nem erősíti meg a mért teljesítményt; ellenőrizze az akkumulátor-teljesítmény érzékelőt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurációs bejegyzés",
+          "description": "A vezérelni kívánt betöltött TEDAPI v1r bejegyzés; a többi kapcsolattípus elutasításra kerül. Több betöltött v1r bejegyzés esetén kötelező."
+        },
+        "power_watts": {
+          "name": "Akkumulátor teljesítmény",
+          "description": "Kért watt -50000 és 50000 között: a pozitív érték kisütést, a negatív töltést jelent, a nulla pedig nullán tartja az akkumulátor teljesítményét (nem állítja vissza a normál működést). Az átjáró elutasíthatja a teljesítményhatárait meghaladó értékeket."
+        },
+        "duration_seconds": {
+          "name": "Időtartam",
+          "description": "1 és 86400 közötti egész szám másodpercben. Az átjáró alacsonyabb időtartam-korlátot érvényesíthet, és elutasíthatja a nagyobb értékeket. Használjon rövid időtartamokat, és szükség szerint újítsa meg. Az új parancs lecseréli a jelenlegi teljesítményt és időzítőt."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Akkumulátor működésének folytatása",
+      "description": "Idő előtt felszabadítja az akkumulátor-vezérlést, és visszaáll a beállított üzemmódra. TEDAPI v1r szükséges. Nem szünteti meg a kézi maximális tartalék eseményt. Akkor is sikeres, ha nincs aktív vezérlés.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurációs bejegyzés",
+          "description": "A vezérelni kívánt betöltött TEDAPI v1r bejegyzés; a többi kapcsolattípus elutasításra kerül. Több betöltött v1r bejegyzés esetén kötelező."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Maximális tartalék ütemezése",
       "description": "Elindít egy manuális tartalék eseményt (vihar figyelés / maximális tartalék mód), amely egy meghatározott időre a lehető legmagasabbra növeli az akkumulátor tartalékot. TEDAPI v1r LAN módot igényel.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurációs bejegyzés",
+          "description": "A vezérelni kívánt betöltött TEDAPI v1r bejegyzés; a többi kapcsolattípus elutasításra kerül. Több betöltött v1r bejegyzés esetén kötelező."
+        },
         "duration_seconds": {
           "name": "Időtartam",
           "description": "Meddig tartson a maximális tartalék esemény, másodpercben megadva. Alapértelmezés szerint 7200 (2 óra)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Maximális tartalék megszakítása",
-      "description": "Megszakítja a schedule_max_backup által elindított aktuális manuális tartalék eseményt (vihar figyelés / maximális tartalék mód). TEDAPI v1r LAN módot igényel."
+      "description": "Megszakítja a schedule_max_backup által elindított aktuális manuális tartalék eseményt (vihar figyelés / maximális tartalék mód). TEDAPI v1r LAN módot igényel.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurációs bejegyzés",
+          "description": "A vezérelni kívánt betöltött TEDAPI v1r bejegyzés; a többi kapcsolattípus elutasításra kerül. Több betöltött v1r bejegyzés esetén kötelező."
+        }
+      }
     }
   }
 }

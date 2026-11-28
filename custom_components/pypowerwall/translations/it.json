@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Password del gateway",
+          "password": "Password cliente (facoltativa)",
           "rsa_key_path": "Percorso della chiave privata RSA",
           "wifi_host": "Host Wi-Fi di riserva (opzionale)"
         },
         "data_description": {
           "host": "Nome host o indirizzo IP del gateway Powerwall",
           "gw_pwd": "Password Wi-Fi completa del gateway, stampata sull'etichetta con il codice QR",
+          "password": "Password cliente. Se omessa, vengono usati gli ultimi 5 caratteri della password del gateway",
           "rsa_key_path": "Percorso del file PEM della chiave privata RSA-4096 prodotto da `python -m pypowerwall register`",
           "wifi_host": "Host TEDAPI Wi-Fi alternativo da usare come riserva"
         }
@@ -117,6 +119,7 @@
       "auth_cache_not_found": "Nessun file .pypowerwall.auth (Cloud) o .pypowerwall.fleetapi (FleetAPI) trovato in quella directory. Inserisci il percorso come lo vede Home Assistant, ad esempio /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant non può scrivere in quella directory. Serve l'accesso in scrittura per salvare i token Tesla rinnovati.",
       "cannot_connect": "Connessione non riuscita. Controlla i dati di connessione e riprova.",
+      "missing_password": "Inserisci la password del gateway, la password cliente o entrambe.",
       "rsa_key_not_found": "Nessun file trovato in quel percorso. Inserisci il percorso della chiave privata RSA come lo vede Home Assistant, ad esempio /config/tedapi_rsa_private.pem.",
       "unknown": "Errore imprevisto"
     },
@@ -210,11 +213,57 @@
       "reconnect_grid": { "name": "Riconnetti alla rete" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Seleziona una voce di configurazione perché è caricata più di una voce TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "La voce di configurazione selezionata non è una voce TEDAPI v1r caricata."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Il comando della batteria è stato rifiutato perché non valido: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Il comando della batteria non è stato confermato. Controlla i log di pypowerwall per i dettagli su connessione, supporto del firmware o rifiuto da parte del gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Invia potenza alla batteria",
+      "description": "Usare a proprio rischio: controlla direttamente la potenza della batteria e sostituisce le impostazioni di riserva di backup ed esportazione in rete. La ricarica può prelevare energia dalla rete e può ignorare l'impostazione di ricarica da rete. Richiede TEDAPI v1r e un firmware compatibile. Al termine della durata il gateway riprende la modalità configurata. La conferma non verifica la potenza misurata; controlla il sensore di potenza della batteria.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "La voce TEDAPI v1r caricata da controllare; gli altri tipi di connessione vengono rifiutati. Obbligatoria quando è caricata più di una voce v1r."
+        },
+        "power_watts": {
+          "name": "Potenza della batteria",
+          "description": "Watt richiesti da -50000 a 50000: valori positivi scaricano, valori negativi caricano, e zero mantiene la potenza della batteria a zero (non riprende il funzionamento normale). Il gateway può rifiutare valori che superano i suoi limiti di potenza."
+        },
+        "duration_seconds": {
+          "name": "Durata",
+          "description": "Numero intero da 1 a 86400 secondi. Il gateway può applicare un limite di durata inferiore e rifiutare valori più alti. Usa durate brevi e rinnova se necessario. Un nuovo invio sostituisce la potenza attuale e il timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Riprendi il funzionamento della batteria",
+      "description": "Interrompe in anticipo un invio di potenza alla batteria e riprende la modalità operativa configurata. Richiede TEDAPI v1r. Non annulla un evento manuale di backup massimo. Ha esito positivo anche quando nessun invio è attivo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "La voce TEDAPI v1r caricata da controllare; gli altri tipi di connessione vengono rifiutati. Obbligatoria quando è caricata più di una voce v1r."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Pianifica backup massimo",
       "description": "Avvia un evento di backup manuale (modalità allerta meteo / backup massimo), massimizzando la riserva della batteria per una durata prestabilita. Richiede la modalità TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "La voce TEDAPI v1r caricata da controllare; gli altri tipi di connessione vengono rifiutati. Obbligatoria quando è caricata più di una voce v1r."
+        },
         "duration_seconds": {
           "name": "Durata",
           "description": "Per quanto tempo deve durare l'evento di backup massimo, in secondi. Il valore predefinito è 7200 (2 ore)."
@@ -223,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Annulla backup massimo",
-      "description": "Annulla l'evento di backup manuale in corso (modalità allerta meteo / backup massimo) avviato da schedule_max_backup. Richiede la modalità TEDAPI v1r LAN."
+      "description": "Annulla l'evento di backup manuale in corso (modalità allerta meteo / backup massimo) avviato da schedule_max_backup. Richiede la modalità TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "La voce TEDAPI v1r caricata da controllare; gli altri tipi di connessione vengono rifiutati. Obbligatoria quando è caricata più di una voce v1r."
+        }
+      }
     }
   }
 }

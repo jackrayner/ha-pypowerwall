@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Gateway-wachtwoord",
+          "password": "Klantwachtwoord (optioneel)",
           "rsa_key_path": "Pad naar RSA-privésleutel",
           "wifi_host": "Wi-Fi-terugvalhost (optioneel)"
         },
         "data_description": {
           "host": "Hostnaam of IP-adres van de Powerwall-gateway",
           "gw_pwd": "Volledig Wi-Fi-wachtwoord van de gateway, afgedrukt op het QR-label",
+          "password": "Klantwachtwoord. Als dit wordt weggelaten, worden de laatste 5 tekens van het gateway-wachtwoord gebruikt",
           "rsa_key_path": "Pad naar het PEM-bestand met de RSA-4096-privésleutel, gegenereerd door `python -m pypowerwall register`",
           "wifi_host": "Alternatieve Wi-Fi TEDAPI-host om op terug te vallen"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Geen .pypowerwall.auth- (Cloud) of .pypowerwall.fleetapi-bestand (FleetAPI) gevonden in die map. Voer het pad in zoals Home Assistant het ziet, bijvoorbeeld /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant kan niet naar die map schrijven. Schrijftoegang is nodig om vernieuwde Tesla-tokens op te slaan.",
       "cannot_connect": "Verbinden mislukt. Controleer de verbindingsgegevens en probeer het opnieuw.",
+      "missing_password": "Voer het gateway-wachtwoord, het klantwachtwoord of beide in.",
+      "rsa_key_not_found": "Op dat pad is geen bestand gevonden. Voer het pad naar de RSA-privésleutel in zoals Home Assistant die ziet, bijvoorbeeld /config/tedapi_rsa_private.pem.",
       "unknown": "Onverwachte fout"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Batterijontlaadvermogen" },
       "battery_energy_imported": { "name": "Geladen batterij-energie" },
       "battery_energy_exported": { "name": "Ontladen batterij-energie" },
+      "grid_energy_imported": { "name": "Geïmporteerde netenergie" },
+      "grid_energy_exported": { "name": "Geëxporteerde netenergie" },
+      "solar_energy_exported": { "name": "Geproduceerde zonne-energie" },
+      "home_energy_imported": { "name": "Verbruikte huisenergie" },
       "battery_import_energy": { "name": "Batterijlaadenergie (geschat)" },
       "battery_export_energy": { "name": "Batterijontlaadenergie (geschat)" },
       "grid_import_energy": { "name": "Netafnameenergie (geschat)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Opnieuw verbinden met net" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Selecteer een configuratie-item omdat er meer dan één TEDAPI v1r-item is geladen."
+    },
+    "invalid_target": {
+      "message": "Het geselecteerde configuratie-item is geen geladen TEDAPI v1r-item."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Het batterijcommando is als ongeldig afgewezen: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Het batterijcommando is niet bevestigd. Controleer de pypowerwall-logboeken op details over de verbinding, firmwareondersteuning of afwijzing door de gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Batterijvermogen aansturen",
+      "description": "Gebruik op eigen risico: bestuurt het batterijvermogen rechtstreeks en overschrijft de instellingen voor batterijreserve en netexport. Opladen kan stroom uit het net halen en de instelling voor laden vanaf het net negeren. Vereist TEDAPI v1r en compatibele firmware. De gateway hervat de ingestelde modus wanneer de duur verstrijkt. Bevestiging betekent niet dat het gemeten vermogen klopt; controleer de sensor voor batterijvermogen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Configuratie-item",
+          "description": "Het geladen TEDAPI v1r-item dat moet worden bestuurd; andere verbindingstypen worden geweigerd. Vereist wanneer meer dan één v1r-item is geladen."
+        },
+        "power_watts": {
+          "name": "Batterijvermogen",
+          "description": "Gevraagd vermogen in watt, van -50000 tot 50000: positief ontlaadt, negatief laadt, en nul houdt het batterijvermogen op nul (de normale modus wordt niet hervat). De gateway kan waarden afwijzen die zijn limieten overschrijden."
+        },
+        "duration_seconds": {
+          "name": "Duur",
+          "description": "Geheel getal van 1 tot 86400 seconden. De gateway kan een lagere duurlimiet afdwingen en grotere waarden afwijzen. Gebruik korte duren en verleng indien nodig. Een nieuwe aansturing vervangt het huidige vermogen en de timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Batterijbediening hervatten",
+      "description": "Beëindigt een batterijaansturing vroegtijdig en hervat de ingestelde bedrijfsmodus. Vereist TEDAPI v1r. Annuleert geen handmatige gebeurtenis voor maximale noodstroom. Slaagt ook wanneer er geen aansturing actief is.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Configuratie-item",
+          "description": "Het geladen TEDAPI v1r-item dat moet worden bestuurd; andere verbindingstypen worden geweigerd. Vereist wanneer meer dan één v1r-item is geladen."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Maximale noodstroom inplannen",
       "description": "Start een handmatige noodstroomgebeurtenis (stormmodus / maximale noodstroom), waarbij de batterijreserve voor een vaste duur wordt gemaximaliseerd. Vereist TEDAPI v1r LAN-modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Configuratie-item",
+          "description": "Het geladen TEDAPI v1r-item dat moet worden bestuurd; andere verbindingstypen worden geweigerd. Vereist wanneer meer dan één v1r-item is geladen."
+        },
         "duration_seconds": {
           "name": "Duur",
           "description": "Hoe lang de gebeurtenis voor maximale noodstroom moet duren, in seconden. Standaard 7200 (2 uur)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Maximale noodstroom annuleren",
-      "description": "Annuleert de huidige handmatige noodstroomgebeurtenis (stormmodus / maximale noodstroom) die is gestart met schedule_max_backup. Vereist TEDAPI v1r LAN-modus."
+      "description": "Annuleert de huidige handmatige noodstroomgebeurtenis (stormmodus / maximale noodstroom) die is gestart met schedule_max_backup. Vereist TEDAPI v1r LAN-modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Configuratie-item",
+          "description": "Het geladen TEDAPI v1r-item dat moet worden bestuurd; andere verbindingstypen worden geweigerd. Vereist wanneer meer dan één v1r-item is geladen."
+        }
+      }
     }
   }
 }

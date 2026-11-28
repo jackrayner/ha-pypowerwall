@@ -78,12 +78,14 @@
         "data": {
           "host": "Poslužitelj",
           "gw_pwd": "Lozinka pristupnika",
+          "password": "Lozinka korisnika (neobavezno)",
           "rsa_key_path": "Putanja do privatnog RSA ključa",
           "wifi_host": "Rezervni WiFi poslužitelj (neobavezno)"
         },
         "data_description": {
           "host": "Naziv poslužitelja ili IP adresa Powerwall pristupnika",
           "gw_pwd": "Puna Wi-Fi lozinka pristupnika ispisana na QR naljepnici",
+          "password": "Lozinka korisnika. Ako se izostavi, koristit će se zadnjih 5 znakova lozinke pristupnika",
           "rsa_key_path": "Putanja do PEM datoteke privatnog RSA-4096 ključa koju izrađuje naredba `python -m pypowerwall register`",
           "wifi_host": "Alternativni WiFi TEDAPI poslužitelj za rezervnu vezu"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "U tom direktoriju nije pronađena datoteka .pypowerwall.auth (Cloud) ni .pypowerwall.fleetapi (FleetAPI). Unesite putanju onako kako je vidi Home Assistant, na primjer /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant ne može pisati u taj direktorij. Potreban je pristup za pisanje radi spremanja osvježenih Tesla tokena.",
       "cannot_connect": "Povezivanje nije uspjelo. Provjerite podatke o vezi i pokušajte ponovno.",
+      "missing_password": "Unesite lozinku pristupnika, lozinku korisnika ili obje.",
+      "rsa_key_not_found": "Na tom putu nema datoteke. Unesite putanju do privatnog RSA ključa onako kako je Home Assistant vidi, na primjer /config/tedapi_rsa_private.pem.",
       "unknown": "Neočekivana pogreška"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Snaga pražnjenja baterije" },
       "battery_energy_imported": { "name": "Energija punjenja baterije" },
       "battery_energy_exported": { "name": "Energija pražnjenja baterije" },
+      "grid_energy_imported": { "name": "Uvezena energija iz mreže" },
+      "grid_energy_exported": { "name": "Izvezena energija u mrežu" },
+      "solar_energy_exported": { "name": "Proizvedena solarna energija" },
+      "home_energy_imported": { "name": "Potrošena energija kućanstva" },
       "battery_import_energy": { "name": "Energija punjenja baterije (procijenjeno)" },
       "battery_export_energy": { "name": "Energija pražnjenja baterije (procijenjeno)" },
       "grid_import_energy": { "name": "Energija preuzeta iz mreže (procijenjeno)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Ponovno se poveži s mrežom" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Odaberite unos konfiguracije jer je učitano više od jednog unosa TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "Odabrani unos konfiguracije nije učitani unos TEDAPI v1r."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Naredba za bateriju odbijena je kao neispravna: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Naredba za bateriju nije potvrđena. Provjerite zapise pypowerwall za pojedinosti o vezi, podršci firmvera ili odbijanju od strane pristupnika."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Upravljanje snagom baterije",
+      "description": "Koristite na vlastitu odgovornost: izravno upravlja snagom baterije i nadjačava postavke rezerve za slučaj nužde i izvoza u mrežu. Punjenje može trošiti iz mreže i može zanemariti postavku punjenja iz mreže. Zahtijeva TEDAPI v1r i kompatibilan firmver. Pristupnik nastavlja s konfiguriranim načinom rada kada istekne trajanje. Potvrda ne potvrđuje izmjerenu snagu; provjerite senzor snage baterije.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unos konfiguracije",
+          "description": "Učitani unos TEDAPI v1r kojim se upravlja; ostale vrste veza se odbijaju. Obavezno kada je učitano više od jednog v1r unosa."
+        },
+        "power_watts": {
+          "name": "Snaga baterije",
+          "description": "Traženi vati od -50000 do 50000: pozitivne vrijednosti prazne bateriju, negativne pune, a nula zadržava snagu baterije na nuli (ne vraća uobičajeni rad). Pristupnik može odbiti vrijednosti koje premašuju njegova ograničenja snage."
+        },
+        "duration_seconds": {
+          "name": "Trajanje",
+          "description": "Cijeli broj od 1 do 86400 sekundi. Pristupnik može primijeniti kraće ograničenje trajanja i odbiti veće vrijednosti. Koristite kratka trajanja i po potrebi ih obnavljajte. Novo slanje zamjenjuje trenutačnu snagu i tajmer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Nastavi rad baterije",
+      "description": "Prijevremeno oslobađa upravljanje baterijom i vraća konfigurirani način rada. Zahtijeva TEDAPI v1r. Ne otkazuje ručni događaj maksimalne rezerve. Uspijeva i kada nema aktivnog upravljanja.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unos konfiguracije",
+          "description": "Učitani unos TEDAPI v1r kojim se upravlja; ostale vrste veza se odbijaju. Obavezno kada je učitano više od jednog v1r unosa."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Zakaži maksimalnu rezervu",
       "description": "Pokreće ručni događaj rezervnog napajanja (praćenje nevremena / način maksimalne rezerve), maksimizirajući rezervu baterije na određeno vrijeme. Zahtijeva TEDAPI v1r LAN način rada.",
       "fields": {
+        "config_entry_id": {
+          "name": "Unos konfiguracije",
+          "description": "Učitani unos TEDAPI v1r kojim se upravlja; ostale vrste veza se odbijaju. Obavezno kada je učitano više od jednog v1r unosa."
+        },
         "duration_seconds": {
           "name": "Trajanje",
           "description": "Koliko dugo treba trajati događaj maksimalne rezerve, u sekundama. Zadano je 7200 (2 sata)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Otkaži maksimalnu rezervu",
-      "description": "Otkazuje trenutni ručni događaj rezervnog napajanja (praćenje nevremena / način maksimalne rezerve) pokrenut naredbom schedule_max_backup. Zahtijeva TEDAPI v1r LAN način rada."
+      "description": "Otkazuje trenutni ručni događaj rezervnog napajanja (praćenje nevremena / način maksimalne rezerve) pokrenut naredbom schedule_max_backup. Zahtijeva TEDAPI v1r LAN način rada.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unos konfiguracije",
+          "description": "Učitani unos TEDAPI v1r kojim se upravlja; ostale vrste veza se odbijaju. Obavezno kada je učitano više od jednog v1r unosa."
+        }
+      }
     }
   }
 }

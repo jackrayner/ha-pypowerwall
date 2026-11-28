@@ -78,12 +78,14 @@
         "data": {
           "host": "Óstríomhaire",
           "gw_pwd": "Pasfhocal an gheata",
+          "password": "Pasfhocal an chustaiméara (roghnach)",
           "rsa_key_path": "Cosán na heochrach príobháidí RSA",
           "wifi_host": "Óstríomhaire cúltaca Wi-Fi (roghnach)"
         },
         "data_description": {
           "host": "Óstainm nó seoladh IP gheata an Powerwall",
           "gw_pwd": "Pasfhocal iomlán Wi-Fi an gheata atá clóite ar an lipéad QR",
+          "password": "Pasfhocal an chustaiméara. Mura gcuirtear isteach é, úsáidtear an 5 charachtar dheireanacha de phasfhocal an gheata",
           "rsa_key_path": "Cosán chuig an gcomhad PEM eochrach príobháidí RSA-4096 a chruthaigh `python -m pypowerwall register`",
           "wifi_host": "Óstríomhaire malartach Wi-Fi TEDAPI le titim siar air"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Níor aimsíodh comhad .pypowerwall.auth (Cloud) ná .pypowerwall.fleetapi (FleetAPI) sa chomhadlann sin. Cuir isteach an cosán mar a fheiceann Home Assistant é, mar shampla /config/pypowerwall.",
       "auth_cache_not_writable": "Ní féidir le Home Assistant scríobh sa chomhadlann sin. Tá rochtain scríofa de dhíth chun comharthaí Tesla athnuaite a shábháil.",
       "cannot_connect": "Theip ar an gceangal. Seiceáil sonraí an cheangail agus bain triail eile as.",
+      "missing_password": "Cuir isteach pasfhocal an gheata, pasfhocal an chustaiméara, nó an dá cheann.",
+      "rsa_key_not_found": "Níor aimsíodh comhad ag an gcosán sin. Cuir isteach cosán na heochrach príobháidí RSA mar a fheiceann Home Assistant é, mar shampla /config/tedapi_rsa_private.pem.",
       "unknown": "Earráid gan choinne"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Cumhacht easpórtála ceallra" },
       "battery_energy_imported": { "name": "Fuinneamh luchtaithe ceallra" },
       "battery_energy_exported": { "name": "Fuinneamh díluchtaithe ceallra" },
+      "grid_energy_imported": { "name": "Fuinneamh greille allmhairithe" },
+      "grid_energy_exported": { "name": "Fuinneamh greille easpórtáilte" },
+      "solar_energy_exported": { "name": "Fuinneamh gréine táirgthe" },
+      "home_energy_imported": { "name": "Fuinneamh baile tomhaltaithe" },
       "battery_import_energy": { "name": "Fuinneamh iompórtála ceallra (measta)" },
       "battery_export_energy": { "name": "Fuinneamh easpórtála ceallra (measta)" },
       "grid_import_energy": { "name": "Fuinneamh iompórtála greille (measta)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Athcheangail leis an ngreille" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Roghnaigh iontráil chumraithe toisc go bhfuil níos mó ná iontráil TEDAPI v1r amháin ualaithe."
+    },
+    "invalid_target": {
+      "message": "Ní iontráil TEDAPI v1r ualaithe í an iontráil chumraithe a roghnaíodh."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Diúltaíodh don ordú ceallraí mar gur neamhbhailí é: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Níor admhaíodh an t-ordú ceallraí. Seiceáil loganna pypowerwall le haghaidh sonraí faoi nasc, tacaíocht firmware, nó diúltú ón ngeata."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Cumhacht ceallraí a sheoladh",
+      "description": "Úsáid ar do phriacal féin: rialaíonn sé cumhacht na ceallraí go díreach agus sáraíonn sé socruithe an chúlchiste agus easpórtála greille. Is féidir le muirearú fuinneamh a tharraingt ón ngreille agus d'fhéadfadh sé neamhaird a dhéanamh de shocrú mhuirearú na greille. Éilíonn sé TEDAPI v1r agus firmware comhoiriúnach. Leanann an geata ar aghaidh lena mhód cumraithe nuair a thagann deireadh leis an bhfad. Ní dhearbhaíonn admháil cumhacht thomhaiste; seiceáil an braiteoir chumhachta ceallraí.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Iontráil chumraithe",
+          "description": "An iontráil TEDAPI v1r ualaithe le rialú; diúltaítear do chineálacha eile naisc. Riachtanach nuair a bhíonn níos mó ná iontráil v1r amháin ualaithe."
+        },
+        "power_watts": {
+          "name": "Cumhacht ceallraí",
+          "description": "Vataí iarrtha ó -50000 go 50000: scaoileann luachanna dearfacha, muirearaíonn luachanna diúltacha, agus coinníonn nialas cumhacht na ceallraí ag nialas (ní atosaíonn sé oibríocht normálta). Féadfaidh an geata luachanna a sháraíonn a theorainneacha cumhachta a dhiúltú."
+        },
+        "duration_seconds": {
+          "name": "Fad ama",
+          "description": "Slánuimhir ó 1 go 86400 soicind. Féadfaidh an geata teorainn fhad níos ísle a chur i bhfeidhm agus luachanna níos mó a dhiúltú. Úsáid tréimhsí gearra agus athnuaigh de réir mar is gá. Cuireann ordú nua an chumhacht reatha agus an t-amadóir in ionad na gcinn reatha."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Atosaigh oibríocht na ceallraí",
+      "description": "Scaoileann sé seoladh ceallraí go luath agus atosaíonn sé an mód oibriúcháin cumraithe. Éilíonn sé TEDAPI v1r. Ní chealaíonn sé imeacht uas-chúltaca de láimh. Éiríonn leis freisin nuair nach bhfuil seoladh gníomhach.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Iontráil chumraithe",
+          "description": "An iontráil TEDAPI v1r ualaithe le rialú; diúltaítear do chineálacha eile naisc. Riachtanach nuair a bhíonn níos mó ná iontráil v1r amháin ualaithe."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Sceideal uas-chúltaca",
       "description": "Cuireann sé tús le himeacht cúltaca de láimh (faire stoirme / mód uas-chúltaca), ag uasmhéadú chúlchiste an cheallra ar feadh tréimhse socraithe. Éilíonn sé mód TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Iontráil chumraithe",
+          "description": "An iontráil TEDAPI v1r ualaithe le rialú; diúltaítear do chineálacha eile naisc. Riachtanach nuair a bhíonn níos mó ná iontráil v1r amháin ualaithe."
+        },
         "duration_seconds": {
           "name": "Fad ama",
           "description": "Cá fhad ba chóir don imeacht uas-chúltaca a rith, i soicindí. Réamhshocrú 7200 (2 uair an chloig)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Cealaigh an t-uas-chúltaca",
-      "description": "Cealaíonn sé an t-imeacht cúltaca de láimh atá reatha (faire stoirme / mód uas-chúltaca) a cuireadh tús leis ag schedule_max_backup. Éilíonn sé mód TEDAPI v1r LAN."
+      "description": "Cealaíonn sé an t-imeacht cúltaca de láimh atá reatha (faire stoirme / mód uas-chúltaca) a cuireadh tús leis ag schedule_max_backup. Éilíonn sé mód TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Iontráil chumraithe",
+          "description": "An iontráil TEDAPI v1r ualaithe le rialú; diúltaítear do chineálacha eile naisc. Riachtanach nuair a bhíonn níos mó ná iontráil v1r amháin ualaithe."
+        }
+      }
     }
   }
 }

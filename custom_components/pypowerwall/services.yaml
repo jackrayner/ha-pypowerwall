@@ -1,5 +1,9 @@
 schedule_max_backup:
   fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: pypowerwall
     duration_seconds:
       example: 7200
       default: 7200
@@ -10,7 +14,12 @@ schedule_max_backup:
           unit_of_measurement: seconds
           mode: box
 
-cancel_max_backup: {}
+cancel_max_backup:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: pypowerwall
 
 dispatch_battery_power:
   fields:
@@ -23,6 +32,8 @@ dispatch_battery_power:
       example: 1000
       selector:
         number:
+          min: -50000
+          max: 50000
           step: any
           unit_of_measurement: W
           mode: box

@@ -78,12 +78,14 @@
         "data": {
           "host": "Gasheer",
           "gw_pwd": "Gateway-wagwoord",
+          "password": "Kliëntwagwoord (opsioneel)",
           "rsa_key_path": "RSA-privaatsleutelpad",
           "wifi_host": "Wi-Fi-terugvalgasheer (opsioneel)"
         },
         "data_description": {
           "host": "Gasheernaam of IP-adres van die Powerwall-gateway",
           "gw_pwd": "Volledige gateway Wi-Fi-wagwoord soos gedruk op die QR-etiket",
+          "password": "Kliëntwagwoord. As dit weggelaat word, word die laaste 5 karakters van die gateway-wagwoord gebruik",
           "rsa_key_path": "Pad na die RSA-4096 private-sleutel PEM-lêer wat deur `python -m pypowerwall register` geskep is",
           "wifi_host": "Alternatiewe Wi-Fi TEDAPI-gasheer om na terug te val"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Geen .pypowerwall.auth- (Cloud) of .pypowerwall.fleetapi-lêer (FleetAPI) in daardie gids gevind nie. Voer die pad in soos Home Assistant dit sien, byvoorbeeld /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant kan nie na daardie gids skryf nie. Dit het skryftoegang nodig om vernuwede Tesla-tokens te stoor.",
       "cannot_connect": "Kon nie verbind nie. Kontroleer die verbindingsbesonderhede en probeer weer.",
+      "missing_password": "Voer die gateway-wagwoord, die kliëntwagwoord, of albei in.",
+      "rsa_key_not_found": "Geen lêer gevind by daardie pad nie. Voer die pad na die RSA-privaatsleutel in soos Home Assistant dit sien, byvoorbeeld /config/tedapi_rsa_private.pem.",
       "unknown": "Onverwagte fout"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Battery-uitvoervermoë" },
       "battery_energy_imported": { "name": "Battery-energie gelaai" },
       "battery_energy_exported": { "name": "Battery-energie ontlaai" },
+      "grid_energy_imported": { "name": "Netenergie ingevoer" },
+      "grid_energy_exported": { "name": "Netenergie uitgevoer" },
+      "solar_energy_exported": { "name": "Sonenergie geproduseer" },
+      "home_energy_imported": { "name": "Huisenergie verbruik" },
       "battery_import_energy": { "name": "Battery-invoerenergie (geraam)" },
       "battery_export_energy": { "name": "Battery-uitvoerenergie (geraam)" },
       "grid_import_energy": { "name": "Net-invoerenergie (geraam)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Herkoppel aan die net" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Kies 'n konfigurasie-inskrywing omdat meer as een TEDAPI v1r-inskrywing gelaai is."
+    },
+    "invalid_target": {
+      "message": "Die gekose konfigurasie-inskrywing is nie 'n gelaaide TEDAPI v1r-inskrywing nie."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Die batteryopdrag is as ongeldig verwerp: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Die batteryopdrag is nie bevestig nie. Kontroleer die pypowerwall-logboeke vir verbindings-, firmware-ondersteuning- of gateway-verwerpingsbesonderhede."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Stuur batterykrag",
+      "description": "Gebruik op eie risiko: beheer batterykrag direk en oorheers die instellings vir rugsteunreserwe en netuitvoer. Laai kan krag uit die net trek en die netlaai-instelling ignoreer. Vereis TEDAPI v1r en versoenbare firmware. Die gateway hervat sy gekonfigureerde modus wanneer die duur verstryk. Bevestiging bevestig nie gemete krag nie; kontroleer die batterykrag-sensor.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasie-inskrywing",
+          "description": "Die gelaaide TEDAPI v1r-inskrywing wat beheer moet word; ander verbindingstipes word verwerp. Vereis wanneer meer as een v1r-inskrywing gelaai is."
+        },
+        "power_watts": {
+          "name": "Batterykrag",
+          "description": "Gevraagde watt van -50000 tot 50000: positief ontlaai, negatief laai, en nul hou batterykrag op nul (dit hervat nie normale werking nie). Die gateway kan waardes verwerp wat sy kraglimiete oorskry."
+        },
+        "duration_seconds": {
+          "name": "Duur",
+          "description": "Heelgetal van 1 tot 86400 sekondes. Die gateway kan 'n laer duurlimiet afdwing en groter waardes verwerp. Gebruik kort duur en hernu soos nodig. 'n Nuwe opdrag vervang die huidige krag en timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Hervat batterybedryf",
+      "description": "Laat 'n batteryopdrag vroeg los en hervat die gekonfigureerde bedryfsmodus. Vereis TEDAPI v1r. Kanselleer nie 'n handmatige maksimum-rugsteungebeurtenis nie. Slaag ook wanneer geen opdrag aktief is nie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasie-inskrywing",
+          "description": "Die gelaaide TEDAPI v1r-inskrywing wat beheer moet word; ander verbindingstipes word verwerp. Vereis wanneer meer as een v1r-inskrywing gelaai is."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Skeduleer maksimum rugsteun",
       "description": "Begin 'n handmatige rugsteungebeurtenis (stormwag/maksimum-rugsteunmodus), wat die battery-reserwe vir 'n vaste tydperk maksimeer. Vereis TEDAPI v1r LAN-modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasie-inskrywing",
+          "description": "Die gelaaide TEDAPI v1r-inskrywing wat beheer moet word; ander verbindingstipes word verwerp. Vereis wanneer meer as een v1r-inskrywing gelaai is."
+        },
         "duration_seconds": {
           "name": "Duur",
           "description": "Hoe lank die maksimum-rugsteungebeurtenis moet loop, in sekondes. Verstek is 7200 (2 uur)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Kanselleer maksimum rugsteun",
-      "description": "Kanselleer die huidige handmatige rugsteungebeurtenis (stormwag/maksimum-rugsteunmodus) wat deur schedule_max_backup begin is. Vereis TEDAPI v1r LAN-modus."
+      "description": "Kanselleer die huidige handmatige rugsteungebeurtenis (stormwag/maksimum-rugsteunmodus) wat deur schedule_max_backup begin is. Vereis TEDAPI v1r LAN-modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurasie-inskrywing",
+          "description": "Die gelaaide TEDAPI v1r-inskrywing wat beheer moet word; ander verbindingstipes word verwerp. Vereis wanneer meer as een v1r-inskrywing gelaai is."
+        }
+      }
     }
   }
 }

@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Gateway-Passwort",
+          "password": "Chund-Passwort (optional)",
           "rsa_key_path": "Pfad zum privatä RSA-Schlüssel",
           "wifi_host": "Wi-Fi-Ersatz-Host (optional)"
         },
         "data_description": {
           "host": "Hostname oder IP-Adresse vom Powerwall-Gateway",
           "gw_pwd": "Vollständigs Gateway-Wi-Fi-Passwort, wo uf em QR-Label druckt isch",
+          "password": "Chund-Passwort. Wenn s weglaht isch, wärded di letschte 5 Zeiche vom Gateway-Passwort bruucht",
           "rsa_key_path": "Pfad zur PEM-Datei vom privatä RSA-4096-Schlüssel, wo vo `python -m pypowerwall register` erstellt wordä isch",
           "wifi_host": "Alternative Wi-Fi-TEDAPI-Host als Ersatz"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Im Verzeichnis isch kei Datei .pypowerwall.auth (Cloud) oder .pypowerwall.fleetapi (FleetAPI) gfunde worde. Gib de Pfad so a, wie Home Assistant en gseht, z. B. /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant cha nöd is Verzeichnis schriibe. Schriibzuegriff isch nötig, zum erneuerti Tesla-Tokens speichere.",
       "cannot_connect": "D Verbindig het nid klappt. Kontrollier d Verbindigsdetails und probiers nomol.",
+      "missing_password": "Gib s Gateway-Passwort, s Chund-Passwort oder bedes ii.",
+      "rsa_key_not_found": "Under däm Pfad isch kei Datei gfunde worde. Gib de Pfad zum privatä RSA-Schlüssel ii, so wie Home Assistant en gsehnd, zum Byspiel /config/tedapi_rsa_private.pem.",
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Batterie-Entladeleistig" },
       "battery_energy_imported": { "name": "Glade Batterie-Energie" },
       "battery_energy_exported": { "name": "Entladeni Batterie-Energie" },
+      "grid_energy_imported": { "name": "Netzenergie bezoge" },
+      "grid_energy_exported": { "name": "Netzenergie ischpiisn" },
+      "solar_energy_exported": { "name": "Solarenergie produziert" },
+      "home_energy_imported": { "name": "Huus-Energie verbruucht" },
       "battery_import_energy": { "name": "Batterie-Ladeenergie (gschätzt)" },
       "battery_export_energy": { "name": "Batterie-Entladeenergie (gschätzt)" },
       "grid_import_energy": { "name": "Netzbezugsenergie (gschätzt)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Wieder mit em Netz verbindä" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Wähl en Konfigurationseintrag uus, well meh als en TEDAPI v1r-Eintrag gladä isch."
+    },
+    "invalid_target": {
+      "message": "De gwählt Konfigurationseintrag isch kei gladene TEDAPI v1r-Eintrag."
+    },
+    "battery_dispatch_invalid": {
+      "message": "De Batteriebefehl isch als ungültig abgläh worde: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "De Batteriebefehl isch nid bestätiget worde. Lueg d pypowerwall-Logs a für Details zur Verbindig, Firmware-Unterstützig oder Abläh vom Gateway."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Batterieleistig vorgäh",
+      "description": "Uf eigeni Gfahr bruuche: steuert d Batterieleistig direkt und überschrybt d Iistellige fürs Backup-Reserve und de Netzeispiisig. S Lade cha Strom vom Netz zieh und d Iistellig fürs Laden vom Netz ignoriere. Bruucht TEDAPI v1r und kompatibli Firmware. S Gateway nimmt sin konfiguriärte Modus wieder uf, wenn d Dauer abgloffe isch. D Bestätigig bestätigt d gmessni Leistig nid; kontrollier de Sensor für d Batterieleistig.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "De gladeni TEDAPI v1r-Eintrag, wo gsteuert wird; anderi Verbindigstypen wärded abgläh. Erforderlich, wenn meh als en v1r-Eintrag gladä isch."
+        },
+        "power_watts": {
+          "name": "Batterieleistig",
+          "description": "Gwünschti Watt vo -50000 bis 50000: positiv entlädt, negativ lädt, und null hebt d Batterieleistig uf null (nimmt de normal Betrieb nid wieder uf). S Gateway cha Wert abläh, wo sini Leistigsgrenze überschrytted."
+        },
+        "duration_seconds": {
+          "name": "Dauer",
+          "description": "Ganzi Zahl vo 1 bis 86400 Sekunde. S Gateway cha e chliineri Dauergrenze durchsetze und grösseri Werte abläh. Churzi Dauere bruuche und bi Bedarf erneuere. En neue Befehl ersetzt d aktuell Leistig und de Timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Batteriebetrieb wieder ufnäh",
+      "description": "Bricht en Batterie-Befehl vorzytig ab und nimmt de konfiguriert Modus wieder uf. Bruucht TEDAPI v1r. Bricht kei manuells Max-Backup-Ereignis ab. Gilt au als erfolgriich, wenn kei Befehl aktiv isch.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "De gladeni TEDAPI v1r-Eintrag, wo gsteuert wird; anderi Verbindigstypen wärded abgläh. Erforderlich, wenn meh als en v1r-Eintrag gladä isch."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Max-Backup planä",
       "description": "Startet e manuelles Backup-Ereignis (Storm Watch / Max-Backup-Modus) und maximiert d Batteriereserve für e fixi Duur. Bruucht de TEDAPI v1r LAN-Modus.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "De gladeni TEDAPI v1r-Eintrag, wo gsteuert wird; anderi Verbindigstypen wärded abgläh. Erforderlich, wenn meh als en v1r-Eintrag gladä isch."
+        },
         "duration_seconds": {
           "name": "Duur",
           "description": "Wie lang s Max-Backup-Ereignis laufe soll, in Sekundä. Standard isch 7200 (2 Stund)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Max-Backup abbrächä",
-      "description": "Bricht s aktuelle manuelle Backup-Ereignis (Storm Watch / Max-Backup-Modus) ab, wo mit schedule_max_backup gstartet wordä isch. Bruucht de TEDAPI v1r LAN-Modus."
+      "description": "Bricht s aktuelle manuelle Backup-Ereignis (Storm Watch / Max-Backup-Modus) ab, wo mit schedule_max_backup gstartet wordä isch. Bruucht de TEDAPI v1r LAN-Modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "De gladeni TEDAPI v1r-Eintrag, wo gsteuert wird; anderi Verbindigstypen wärded abgläh. Erforderlich, wenn meh als en v1r-Eintrag gladä isch."
+        }
+      }
     }
   }
 }

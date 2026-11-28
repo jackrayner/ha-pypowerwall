@@ -78,12 +78,14 @@
         "data": {
           "host": "Hosti",
           "gw_pwd": "Fjalëkalimi i portës",
+          "password": "Fjalëkalimi i klientit (opsional)",
           "rsa_key_path": "Shtegu i çelësit privat RSA",
           "wifi_host": "Hosti rezervë WiFi (opsional)"
         },
         "data_description": {
           "host": "Emri i hostit ose adresa IP e portës Powerwall",
           "gw_pwd": "Fjalëkalimi i plotë Wi-Fi i portës, i shtypur në etiketën me kod QR",
+          "password": "Fjalëkalimi i klientit. Nëse hiqet, përdoren 5 karakteret e fundit të fjalëkalimit të gateway-it",
           "rsa_key_path": "Shtegu drejt skedarit PEM të çelësit privat RSA-4096 të prodhuar nga `python -m pypowerwall register`",
           "wifi_host": "Host alternativ WiFi TEDAPI për rezervë"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Në atë drejtori nuk u gjet asnjë skedar .pypowerwall.auth (Cloud) ose .pypowerwall.fleetapi (FleetAPI). Vendosni shtegun ashtu siç e sheh Home Assistant, për shembull /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant nuk mund të shkruajë në atë drejtori. Nevojitet qasje shkrimi për të ruajtur tokenët e rinovuar të Tesla-s.",
       "cannot_connect": "Lidhja dështoi. Kontrolloni detajet e lidhjes dhe provoni përsëri.",
+      "missing_password": "Fut fjalëkalimin e gateway-it, fjalëkalimin e klientit ose të dyja.",
+      "rsa_key_not_found": "Nuk u gjet asnjë skedar në atë shteg. Fut shtegun te çelësi privat RSA siç e sheh Home Assistant, për shembull /config/tedapi_rsa_private.pem.",
       "unknown": "Gabim i papritur"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Fuqia e shkarkimit të baterisë" },
       "battery_energy_imported": { "name": "Energjia e ngarkuar e baterisë" },
       "battery_energy_exported": { "name": "Energjia e shkarkuar e baterisë" },
+      "grid_energy_imported": { "name": "Energjia e importuar nga rrjeti" },
+      "grid_energy_exported": { "name": "Energjia e eksportuar në rrjet" },
+      "solar_energy_exported": { "name": "Energjia diellore e prodhuar" },
+      "home_energy_imported": { "name": "Energjia e konsumuar e shtëpisë" },
       "battery_import_energy": { "name": "Energjia e importuar e baterisë (e vlerësuar)" },
       "battery_export_energy": { "name": "Energjia e eksportuar e baterisë (e vlerësuar)" },
       "grid_import_energy": { "name": "Energjia e importuar nga rrjeti (e vlerësuar)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Rilidhu me rrjetin" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Zgjidh një hyrje konfigurimi sepse është e ngarkuar më shumë se një hyrje TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "Hyrja e zgjedhur e konfigurimit nuk është një hyrje TEDAPI v1r e ngarkuar."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Komanda e baterisë u refuzua si e pavlefshme: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Komanda e baterisë nuk u konfirmua. Kontrollo regjistrat e pypowerwall për detaje mbi lidhjen, mbështetjen e firmware-it ose refuzimin nga gateway-i."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Dërgo fuqinë e baterisë",
+      "description": "Përdore me rrezikun tënd: kontrollon drejtpërdrejt fuqinë e baterisë dhe anashkalon cilësimet e rezervës së backup-it dhe të eksportit në rrjet. Ngarkimi mund të marrë energji nga rrjeti dhe mund të injorojë cilësimin e ngarkimit nga rrjeti. Kërkon TEDAPI v1r dhe firmware të pajtueshëm. Gateway-i rifillon modalitetin e konfiguruar kur mbaron kohëzgjatja. Konfirmimi nuk vërteton fuqinë e matur; kontrollo sensorin e fuqisë së baterisë.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Hyrja e konfigurimit",
+          "description": "Hyrja e ngarkuar TEDAPI v1r që do kontrollohet; llojet e tjera të lidhjes refuzohen. Kërkohet kur është e ngarkuar më shumë se një hyrje v1r."
+        },
+        "power_watts": {
+          "name": "Fuqia e baterisë",
+          "description": "Fuqia e kërkuar në vat, nga -50000 deri në 50000: vlerat pozitive shkarkojnë, ato negative ngarkojnë, dhe zero e mban fuqinë e baterisë në zero (nuk rifillon funksionimi normal). Gateway-i mund të refuzojë vlera që kalojnë kufijtë e tij të fuqisë."
+        },
+        "duration_seconds": {
+          "name": "Kohëzgjatja",
+          "description": "Numër i plotë nga 1 deri në 86400 sekonda. Gateway-i mund të zbatojë një kufi më të ulët kohëzgjatjeje dhe të refuzojë vlera më të mëdha. Përdor kohëzgjatje të shkurtra dhe rinovoje sipas nevojës. Një dërgim i ri zëvendëson fuqinë dhe kohëmatësin aktual."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Rifillo funksionimin e baterisë",
+      "description": "Lëshon më herët një dërgim të baterisë dhe rifillon modalitetin e konfiguruar të funksionimit. Kërkon TEDAPI v1r. Nuk anulon një ngjarje manuale të rezervës maksimale. Përfundon me sukses edhe kur nuk ka dërgim aktiv.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Hyrja e konfigurimit",
+          "description": "Hyrja e ngarkuar TEDAPI v1r që do kontrollohet; llojet e tjera të lidhjes refuzohen. Kërkohet kur është e ngarkuar më shumë se një hyrje v1r."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Planifiko rezervën maksimale",
       "description": "Fillon një ngjarje rezerve manuale (vëzhgimi i stuhisë / modaliteti i rezervës maksimale), duke maksimizuar rezervën e baterisë për një kohëzgjatje fikse. Kërkon modalitetin TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Hyrja e konfigurimit",
+          "description": "Hyrja e ngarkuar TEDAPI v1r që do kontrollohet; llojet e tjera të lidhjes refuzohen. Kërkohet kur është e ngarkuar më shumë se një hyrje v1r."
+        },
         "duration_seconds": {
           "name": "Kohëzgjatja",
           "description": "Sa kohë duhet të zgjasë ngjarja e rezervës maksimale, në sekonda. Parazgjedhja është 7200 (2 orë)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Anulo rezervën maksimale",
-      "description": "Anulon ngjarjen aktuale të rezervës manuale (vëzhgimi i stuhisë / modaliteti i rezervës maksimale) të filluar nga schedule_max_backup. Kërkon modalitetin TEDAPI v1r LAN."
+      "description": "Anulon ngjarjen aktuale të rezervës manuale (vëzhgimi i stuhisë / modaliteti i rezervës maksimale) të filluar nga schedule_max_backup. Kërkon modalitetin TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Hyrja e konfigurimit",
+          "description": "Hyrja e ngarkuar TEDAPI v1r që do kontrollohet; llojet e tjera të lidhjes refuzohen. Kërkohet kur është e ngarkuar më shumë se një hyrje v1r."
+        }
+      }
     }
   }
 }

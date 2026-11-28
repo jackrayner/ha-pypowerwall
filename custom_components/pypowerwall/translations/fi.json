@@ -78,12 +78,14 @@
         "data": {
           "host": "Isäntä",
           "gw_pwd": "Yhdyskäytävän salasana",
+          "password": "Asiakassalasana (valinnainen)",
           "rsa_key_path": "RSA-yksityisavaimen polku",
           "wifi_host": "WiFi-varaisäntä (valinnainen)"
         },
         "data_description": {
           "host": "Powerwall-yhdyskäytävän isäntänimi tai IP-osoite",
           "gw_pwd": "QR-tarraan painettu yhdyskäytävän täydellinen Wi-Fi-salasana",
+          "password": "Asiakassalasana. Jos kenttä jätetään tyhjäksi, käytetään yhdyskäytävän salasanan viimeisiä 5 merkkiä",
           "rsa_key_path": "Polku komennolla `python -m pypowerwall register` luotuun RSA-4096-yksityisavaimen PEM-tiedostoon",
           "wifi_host": "Vaihtoehtoinen WiFi-TEDAPI-isäntä varalle"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Hakemistosta ei löytynyt tiedostoa .pypowerwall.auth (Cloud) tai .pypowerwall.fleetapi (FleetAPI). Anna polku sellaisena kuin Home Assistant sen näkee, esimerkiksi /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant ei voi kirjoittaa kyseiseen hakemistoon. Kirjoitusoikeus tarvitaan uusittujen Tesla-tunnisteiden tallentamiseen.",
       "cannot_connect": "Yhteyden muodostaminen epäonnistui. Tarkista yhteystiedot ja yritä uudelleen.",
+      "missing_password": "Anna yhdyskäytävän salasana, asiakassalasana tai molemmat.",
+      "rsa_key_not_found": "Polusta ei löytynyt tiedostoa. Anna RSA-yksityisavaimen polku sellaisena kuin Home Assistant sen näkee, esimerkiksi /config/tedapi_rsa_private.pem.",
       "unknown": "Odottamaton virhe"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Akun purkausteho" },
       "battery_energy_imported": { "name": "Akkuun ladattu energia" },
       "battery_energy_exported": { "name": "Akusta purettu energia" },
+      "grid_energy_imported": { "name": "Verkosta tuotu energia" },
+      "grid_energy_exported": { "name": "Verkkoon viety energia" },
+      "solar_energy_exported": { "name": "Tuotettu aurinkoenergia" },
+      "home_energy_imported": { "name": "Kotitalouden kuluttama energia" },
       "battery_import_energy": { "name": "Akun latausenergia (arvioitu)" },
       "battery_export_energy": { "name": "Akun purkausenergia (arvioitu)" },
       "grid_import_energy": { "name": "Sähköverkosta otettu energia (arvioitu)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Yhdistä uudelleen sähköverkkoon" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Valitse kokoonpanomerkintä, koska useampi kuin yksi TEDAPI v1r -merkintä on ladattu."
+    },
+    "invalid_target": {
+      "message": "Valittu kokoonpanomerkintä ei ole ladattu TEDAPI v1r -merkintä."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Akkukomento hylättiin virheellisenä: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Akkukomentoa ei kuitattu. Tarkista pypowerwallin lokit yhteyden, laiteohjelmistotuen tai yhdyskäytävän hylkäyksen osalta."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Ohjaa akun tehoa",
+      "description": "Käyttö omalla vastuulla: ohjaa suoraan akun tehoa ja ohittaa varareservin sekä verkkoon syötön asetukset. Lataus voi ottaa sähköä verkosta ja voi ohittaa verkosta lataamisen asetuksen. Vaatii TEDAPI v1r:n ja yhteensopivan laiteohjelmiston. Yhdyskäytävä palaa määritettyyn tilaansa, kun kesto päättyy. Kuittaus ei vahvista mitattua tehoa; tarkista akun tehoanturi.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Kokoonpanomerkintä",
+          "description": "Ohjattava ladattu TEDAPI v1r -merkintä; muut yhteystyypit hylätään. Vaaditaan, kun useampi kuin yksi v1r-merkintä on ladattu."
+        },
+        "power_watts": {
+          "name": "Akun teho",
+          "description": "Pyydetty teho watteina välillä -50000–50000: positiiviset purkavat, negatiiviset lataavat ja nolla pitää akun tehon nollassa (ei palauta normaalia toimintaa). Yhdyskäytävä voi hylätä arvot, jotka ylittävät sen tehorajat."
+        },
+        "duration_seconds": {
+          "name": "Kesto",
+          "description": "Kokonaisluku 1–86400 sekuntia. Yhdyskäytävä voi rajoittaa kestoa alemmas ja hylätä suuremmat arvot. Käytä lyhyitä kestoja ja uusi tarvittaessa. Uusi komento korvaa nykyisen tehon ja ajastimen."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Palauta akun toiminta",
+      "description": "Vapauttaa akkukomennon ennenaikaisesti ja palauttaa määritetyn toimintatilan. Vaatii TEDAPI v1r:n. Ei peruuta manuaalista maksimivaravirtatapahtumaa. Onnistuu myös, kun komentoa ei ole aktiivisena.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Kokoonpanomerkintä",
+          "description": "Ohjattava ladattu TEDAPI v1r -merkintä; muut yhteystyypit hylätään. Vaaditaan, kun useampi kuin yksi v1r-merkintä on ladattu."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Ajasta maksimivaravirta",
       "description": "Käynnistää manuaalisen varavirtatapahtuman (myrskyvaroitustila / maksimivaravirtatila), joka maksimoi akun varauksen kiinteäksi ajaksi. Edellyttää TEDAPI v1r LAN -tilaa.",
       "fields": {
+        "config_entry_id": {
+          "name": "Kokoonpanomerkintä",
+          "description": "Ohjattava ladattu TEDAPI v1r -merkintä; muut yhteystyypit hylätään. Vaaditaan, kun useampi kuin yksi v1r-merkintä on ladattu."
+        },
         "duration_seconds": {
           "name": "Kesto",
           "description": "Kuinka kauan maksimivaravirtatapahtuman tulisi kestää, sekunteina. Oletusarvo on 7200 (2 tuntia)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Peruuta maksimivaravirta",
-      "description": "Peruuttaa schedule_max_backup-palvelun käynnistämän nykyisen manuaalisen varavirtatapahtuman (myrskyvaroitustila / maksimivaravirtatila). Edellyttää TEDAPI v1r LAN -tilaa."
+      "description": "Peruuttaa schedule_max_backup-palvelun käynnistämän nykyisen manuaalisen varavirtatapahtuman (myrskyvaroitustila / maksimivaravirtatila). Edellyttää TEDAPI v1r LAN -tilaa.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Kokoonpanomerkintä",
+          "description": "Ohjattava ladattu TEDAPI v1r -merkintä; muut yhteystyypit hylätään. Vaaditaan, kun useampi kuin yksi v1r-merkintä on ladattu."
+        }
+      }
     }
   }
 }

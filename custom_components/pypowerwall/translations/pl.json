@@ -78,12 +78,14 @@
         "data": {
           "host": "Host",
           "gw_pwd": "Hasło bramy",
+          "password": "Hasło klienta (opcjonalne)",
           "rsa_key_path": "Ścieżka do klucza prywatnego RSA",
           "wifi_host": "Zapasowy host WiFi (opcjonalnie)"
         },
         "data_description": {
           "host": "Nazwa hosta lub adres IP bramy Powerwall",
           "gw_pwd": "Pełne hasło Wi-Fi bramy wydrukowane na etykiecie z kodem QR",
+          "password": "Hasło klienta. Jeśli zostanie pominięte, używane są ostatnie 5 znaków hasła bramy",
           "rsa_key_path": "Ścieżka do pliku PEM klucza prywatnego RSA-4096 wygenerowanego przez `python -m pypowerwall register`",
           "wifi_host": "Alternatywny host WiFi TEDAPI, używany jako opcja zapasowa"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "W tym katalogu nie znaleziono pliku .pypowerwall.auth (Cloud) ani .pypowerwall.fleetapi (FleetAPI). Podaj ścieżkę tak, jak widzi ją Home Assistant, na przykład /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant nie może zapisywać w tym katalogu. Do zapisania odnowionych tokenów Tesla wymagany jest dostęp do zapisu.",
       "cannot_connect": "Nie udało się połączyć. Sprawdź dane połączenia i spróbuj ponownie.",
+      "missing_password": "Wprowadź hasło bramy, hasło klienta lub oba.",
+      "rsa_key_not_found": "Nie znaleziono pliku pod tą ścieżką. Wprowadź ścieżkę do klucza prywatnego RSA tak, jak widzi ją Home Assistant, na przykład /config/tedapi_rsa_private.pem.",
       "unknown": "Nieoczekiwany błąd"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Moc rozładowania baterii" },
       "battery_energy_imported": { "name": "Energia naładowana do baterii" },
       "battery_energy_exported": { "name": "Energia rozładowana z baterii" },
+      "grid_energy_imported": { "name": "Zaimportowana energia z sieci" },
+      "grid_energy_exported": { "name": "Wyeksportowana energia do sieci" },
+      "solar_energy_exported": { "name": "Wyprodukowana energia słoneczna" },
+      "home_energy_imported": { "name": "Zużyta energia domowa" },
       "battery_import_energy": { "name": "Energia ładowania baterii (szacunkowa)" },
       "battery_export_energy": { "name": "Energia rozładowania baterii (szacunkowa)" },
       "grid_import_energy": { "name": "Energia pobrana z sieci (szacunkowa)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Podłącz ponownie do sieci" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Wybierz wpis konfiguracji, ponieważ załadowano więcej niż jeden wpis TEDAPI v1r."
+    },
+    "invalid_target": {
+      "message": "Wybrany wpis konfiguracji nie jest załadowanym wpisem TEDAPI v1r."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Polecenie baterii zostało odrzucone jako nieprawidłowe: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Polecenie baterii nie zostało potwierdzone. Sprawdź logi pypowerwall, aby uzyskać szczegóły dotyczące połączenia, obsługi firmware lub odrzucenia przez bramę."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Steruj mocą baterii",
+      "description": "Używasz na własne ryzyko: bezpośrednio steruje mocą baterii i nadpisuje ustawienia rezerwy zasilania oraz eksportu do sieci. Ładowanie może pobierać energię z sieci i ignorować ustawienie ładowania z sieci. Wymaga TEDAPI v1r i zgodnego firmware. Brama wznawia skonfigurowany tryb po upływie czasu trwania. Potwierdzenie nie oznacza zmierzonej mocy; sprawdź czujnik mocy baterii.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Załadowany wpis TEDAPI v1r, którym ma być sterowane; inne typy połączeń są odrzucane. Wymagane, gdy załadowano więcej niż jeden wpis v1r."
+        },
+        "power_watts": {
+          "name": "Moc baterii",
+          "description": "Żądana moc w watach, od -50000 do 50000: wartości dodatnie rozładowują, ujemne ładują, a zero utrzymuje zerową moc baterii (nie wznawia normalnej pracy). Brama może odrzucić wartości przekraczające jej limity mocy."
+        },
+        "duration_seconds": {
+          "name": "Czas trwania",
+          "description": "Liczba całkowita od 1 do 86400 sekund. Brama może narzucić niższy limit czasu i odrzucić większe wartości. Używaj krótkich czasów i odnawiaj w razie potrzeby. Nowe sterowanie zastępuje bieżącą moc i timer."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Wznów działanie baterii",
+      "description": "Wcześniej kończy sterowanie baterią i wznawia skonfigurowany tryb pracy. Wymaga TEDAPI v1r. Nie anuluje ręcznego zdarzenia maksymalnej rezerwy. Działa również wtedy, gdy nie ma aktywnego sterowania.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Załadowany wpis TEDAPI v1r, którym ma być sterowane; inne typy połączeń są odrzucane. Wymagane, gdy załadowano więcej niż jeden wpis v1r."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Zaplanuj maksymalną rezerwę",
       "description": "Uruchamia ręczne zdarzenie rezerwy zasilania (tryb ostrzeżenia burzowego / maksymalnej rezerwy), maksymalizując rezerwę baterii na określony czas. Wymaga trybu TEDAPI v1r LAN.",
       "fields": {
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Załadowany wpis TEDAPI v1r, którym ma być sterowane; inne typy połączeń są odrzucane. Wymagane, gdy załadowano więcej niż jeden wpis v1r."
+        },
         "duration_seconds": {
           "name": "Czas trwania",
           "description": "Jak długo ma trwać zdarzenie maksymalnej rezerwy, w sekundach. Wartość domyślna to 7200 (2 godziny)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Anuluj maksymalną rezerwę",
-      "description": "Anuluje bieżące ręczne zdarzenie rezerwy zasilania (tryb ostrzeżenia burzowego / maksymalnej rezerwy) uruchomione przez schedule_max_backup. Wymaga trybu TEDAPI v1r LAN."
+      "description": "Anuluje bieżące ręczne zdarzenie rezerwy zasilania (tryb ostrzeżenia burzowego / maksymalnej rezerwy) uruchomione przez schedule_max_backup. Wymaga trybu TEDAPI v1r LAN.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Załadowany wpis TEDAPI v1r, którym ma być sterowane; inne typy połączeń są odrzucane. Wymagane, gdy załadowano więcej niż jeden wpis v1r."
+        }
+      }
     }
   }
 }

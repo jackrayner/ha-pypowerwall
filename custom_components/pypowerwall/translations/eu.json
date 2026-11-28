@@ -78,12 +78,14 @@
         "data": {
           "host": "Ostalaria",
           "gw_pwd": "Atebideko pasahitza",
+          "password": "Bezeroaren pasahitza (aukerakoa)",
           "rsa_key_path": "RSA gako pribatuaren bide-izena",
           "wifi_host": "WiFi ordezko ostalaria (aukerakoa)"
         },
         "data_description": {
           "host": "Powerwall atebidearen ostalari-izena edo IP helbidea",
           "gw_pwd": "QR etiketan inprimatutako atebidearen Wi-Fi pasahitz osoa",
+          "password": "Bezeroaren pasahitza. Hutsik uzten bada, atearen pasahitzaren azken 5 karaktereak erabiliko dira",
           "rsa_key_path": "`python -m pypowerwall register` bidez sortutako RSA-4096 gako pribatuaren PEM fitxategiaren bide-izena",
           "wifi_host": "Ordezko WiFi TEDAPI ostalaria, hutsegitearen kasuan erabiltzeko"
         }
@@ -117,6 +119,8 @@
       "auth_cache_not_found": "Ez da .pypowerwall.auth (Cloud) edo .pypowerwall.fleetapi (FleetAPI) fitxategirik aurkitu direktorio horretan. Sartu bidea Home Assistant-ek ikusten duen moduan, adibidez /config/pypowerwall.",
       "auth_cache_not_writable": "Home Assistant-ek ezin du direktorio horretan idatzi. Idazteko baimena behar du berritutako Tesla tokenak gordetzeko.",
       "cannot_connect": "Konexioak huts egin du. Egiaztatu konexio-xehetasunak eta saiatu berriro.",
+      "missing_password": "Idatzi atearen pasahitza, bezeroaren pasahitza edo biak.",
+      "rsa_key_not_found": "Ez da fitxategirik aurkitu bide horretan. Idatzi RSA gako pribatuaren bidea Home Assistant-ek ikusten duen moduan, adibidez /config/tedapi_rsa_private.pem.",
       "unknown": "Ustekabeko errorea"
     },
     "abort": {
@@ -148,6 +152,10 @@
       "battery_export_power": { "name": "Bateriaren esportazio-potentzia" },
       "battery_energy_imported": { "name": "Kargatutako bateria-energia" },
       "battery_energy_exported": { "name": "Deskargatutako bateria-energia" },
+      "grid_energy_imported": { "name": "Inportatutako sare-energia" },
+      "grid_energy_exported": { "name": "Esportatutako sare-energia" },
+      "solar_energy_exported": { "name": "Sortutako eguzki-energia" },
+      "home_energy_imported": { "name": "Etxeak kontsumitutako energia" },
       "battery_import_energy": { "name": "Bateriaren inportazio-energia (kalkulatua)" },
       "battery_export_energy": { "name": "Bateriaren esportazio-energia (kalkulatua)" },
       "grid_import_energy": { "name": "Sarearen inportazio-energia (kalkulatua)" },
@@ -205,11 +213,57 @@
       "reconnect_grid": { "name": "Berrkonektatu saretara" }
     }
   },
+  "exceptions": {
+    "target_required": {
+      "message": "Hautatu konfigurazio-sarrera bat, TEDAPI v1r sarrera bat baino gehiago kargatuta daudelako."
+    },
+    "invalid_target": {
+      "message": "Hautatutako konfigurazio-sarrera ez da kargatutako TEDAPI v1r sarrera bat."
+    },
+    "battery_dispatch_invalid": {
+      "message": "Bateriaren agindua baliogabetzat jo da: {error}"
+    },
+    "battery_dispatch_failed": {
+      "message": "Bateriaren agindua ez da onartu. Egiaztatu pypowerwall-en erregistroak konexioari, firmware-laguntzari edo atearen baztertzeari buruzko xehetasunak ikusteko."
+    }
+  },
   "services": {
+    "dispatch_battery_power": {
+      "name": "Bidali bateria-potentzia",
+      "description": "Erabili zure ardurapean: bateriaren potentzia zuzenean kontrolatzen du eta babes-erreserbaren eta sare-esportazioaren ezarpenak gainidazten ditu. Kargak saretik hartu dezake, eta saretik kargatzeko ezarpena baztertu. TEDAPI v1r eta bateragarria den firmware-a behar ditu. Atea konfiguratutako moduan berrabiarazten da iraupena amaitzen denean. Onarpenak ez du neurtutako potentzia baieztatzen; egiaztatu bateria-potentziaren sentsorea.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurazio-sarrera",
+          "description": "Kontrolatuko den kargatutako TEDAPI v1r sarrera; beste konexio-motak baztertzen dira. Beharrezkoa da v1r sarrera bat baino gehiago kargatuta daudenean."
+        },
+        "power_watts": {
+          "name": "Bateria-potentzia",
+          "description": "Eskatutako watt-ak -50000tik 50000ra: positiboek deskargatzen dute, negatiboek kargatzen dute, eta zeroak bateria-potentzia zeroan mantentzen du (ez du ohiko funtzionamendua berrabiarazten). Atea bere potentzia-mugak gainditzen dituzten balioak baztertu ditzake."
+        },
+        "duration_seconds": {
+          "name": "Iraupena",
+          "description": "1etik 86400 segundora bitarteko zenbaki osoa. Atea iraupen-muga txikiagoa ezar dezake eta handiagoak baztertu. Erabili iraupen laburrak eta berritu behar denean. Bidalketa berri batek uneko potentzia eta tenporizadorea ordezkatzen ditu."
+        }
+      }
+    },
+    "resume_battery_operation": {
+      "name": "Berrezarri bateriaren funtzionamendua",
+      "description": "Bateria-bidalketa aurretik askatzen du eta konfiguratutako funtzionamendu-modua berrabiarazten du. TEDAPI v1r behar du. Ez du eskuz hasitako gehienezko babes-ekitaldia bertan behera uzten. Bidalketa aktiborik ez dagoenean ere ondo amaitzen da.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurazio-sarrera",
+          "description": "Kontrolatuko den kargatutako TEDAPI v1r sarrera; beste konexio-motak baztertzen dira. Beharrezkoa da v1r sarrera bat baino gehiago kargatuta daudenean."
+        }
+      }
+    },
     "schedule_max_backup": {
       "name": "Programatu babes maximoa",
       "description": "Eskuzko babes-ekitaldi bat abiarazten du (ekaitz-zaintza / babes maximoko modua), bateria-erreserba gehienezkora eramanez iraupen jakin baterako. TEDAPI v1r LAN modua behar da.",
       "fields": {
+        "config_entry_id": {
+          "name": "Konfigurazio-sarrera",
+          "description": "Kontrolatuko den kargatutako TEDAPI v1r sarrera; beste konexio-motak baztertzen dira. Beharrezkoa da v1r sarrera bat baino gehiago kargatuta daudenean."
+        },
         "duration_seconds": {
           "name": "Iraupena",
           "description": "Zenbat denbora iraun behar duen babes maximoko ekitaldiak, segundotan. Balio lehenetsia 7200 da (2 ordu)."
@@ -218,7 +272,13 @@
     },
     "cancel_max_backup": {
       "name": "Bertan behera utzi babes maximoa",
-      "description": "schedule_max_backup zerbitzuak abiarazitako uneko eskuzko babes-ekitaldia (ekaitz-zaintza / babes maximoko modua) bertan behera uzten du. TEDAPI v1r LAN modua behar da."
+      "description": "schedule_max_backup zerbitzuak abiarazitako uneko eskuzko babes-ekitaldia (ekaitz-zaintza / babes maximoko modua) bertan behera uzten du. TEDAPI v1r LAN modua behar da.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurazio-sarrera",
+          "description": "Kontrolatuko den kargatutako TEDAPI v1r sarrera; beste konexio-motak baztertzen dira. Beharrezkoa da v1r sarrera bat baino gehiago kargatuta daudenean."
+        }
+      }
     }
   }
 }
