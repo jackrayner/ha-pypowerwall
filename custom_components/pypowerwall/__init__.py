@@ -69,9 +69,8 @@ def _validate_dispatch(data: dict) -> dict:
     except ValueError as exc:
         raise vol.Invalid(str(exc)) from exc
     if abs(power) > MAX_DISPATCH_POWER_WATTS:
-        raise vol.Invalid(
-            f"power_watts must be between -{MAX_DISPATCH_POWER_WATTS} and {MAX_DISPATCH_POWER_WATTS}"
-        )
+        limit = MAX_DISPATCH_POWER_WATTS
+        raise vol.Invalid(f"power_watts must be between -{limit} and {limit}")
     data[ATTR_DURATION_SECONDS] = duration
     return data
 
