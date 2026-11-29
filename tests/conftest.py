@@ -77,6 +77,9 @@ def make_fake_pw(**overrides) -> MagicMock:
         "duration_seconds": duration,
     }
     pw.resume_battery_operation.return_value = {"resume_battery_operation": True}
+    pw.get_backup_events.return_value = overrides.get(
+        "backup_events", {"manual_backup": None, "backup_events": []}
+    )
     pw.go_off_grid.return_value = {"result": "ok"}
     pw.reconnect_grid.return_value = {"result": "ok"}
     return pw
