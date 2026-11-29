@@ -30,6 +30,7 @@ from custom_components.pypowerwall.coordinator import (
     PowerwallData,
     PowerwallDataUpdateCoordinator,
     _fetch_data,
+    _hold_counter_jitter,
     async_connect_powerwall,
     build_powerwall_kwargs,
 )
@@ -614,3 +615,49 @@ class TestConnectFailureMessage:
             )
 
         assert str(exc.value) == "Unable to connect to Powerwall (tedapi mode)"
+
+
+class TestHoldCounterJitter:
+    def test_small_drop_keeps_previous_value(self):
+        current = PowerwallData(home_energy_imported=17902.554, grid_energy_imported=100.0)
+        _hold_counter_jitter(
+            PowerwallData(home_energy_imported=17902.555, grid_energy_imported=99.5), current
+        )
+
+        assert current.home_energy_imported == 17902.555
+        assert current.grid_energy_imported == 100.0
+
+    def test_drop_beyond_jitter_passes_through(self):
+        current = PowerwallData(battery_energy_imported=10.0)
+        _hold_counter_jitter(PowerwallData(battery_energy_imported=10900.0), current)
+
+        assert current.battery_energy_imported == 10.0
+
+    @pytest.mark.parametrize(("old", "new"), [(None, 5.0), (5.0, None), (None, None)])
+    def test_missing_values_are_left_alone(self, old, new):
+        current = PowerwallData(solar_energy_exported=new)
+        _hold_counter_jitter(PowerwallData(solar_energy_exported=old), current)
+
+        assert current.solar_energy_exported == new
+
+    def test_first_poll_is_unchanged(self):
+        current = PowerwallData(grid_energy_exported=3.2)
+        _hold_counter_jitter(None, current)
+
+        assert current.grid_energy_exported == 3.2
+
+    async def test_coordinator_holds_counter_across_polls(self, hass: HomeAssistant):
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={CONF_CONN_TYPE: CONN_TYPE_TEDAPI, CONF_HOST: "192.168.91.1", CONF_GW_PWD: "g"},
+        )
+        entry.add_to_hass(hass)
+        coordinator = PowerwallDataUpdateCoordinator(
+            hass, entry, _make_pw(home_energy_imported_wh=17902555.0), 5
+        )
+        await coordinator.async_refresh()
+        coordinator.pw = _make_pw(home_energy_imported_wh=17902554.0)
+        await coordinator.async_refresh()
+
+        assert coordinator.last_update_success
+        assert coordinator.data.home_energy_imported == 17902.555
