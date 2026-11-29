@@ -2,9 +2,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from conftest import DIN, make_fake_pw
+from conftest import DIN, NETWORK_STATUS, make_fake_pw
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import STATE_UNKNOWN, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -276,3 +276,71 @@ async def test_alert_binary_sensors_are_disabled_by_default(
     assert entity_id is not None
     assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(entity_id) is None
+
+
+def _registry_entry(hass: HomeAssistant, platform: str, key: str):
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{DIN}_{key}")
+    return registry.async_get(entity_id) if entity_id else None
+
+
+async def test_network_status_entities(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    active = _entity_state(hass, "sensor", "active_network")
+    assert active.state == "eth"
+    assert active.attributes["options"] == ["wifi", "eth", "gsm"]
+    assert _entity_state(hass, "binary_sensor", "internet_connectivity").state == "on"
+    assert _entity_state(hass, "binary_sensor", "tesla_connectivity").state == "on"
+    for key in ("wifi_signal_strength", "cellular_signal_strength"):
+        registry_entry = _registry_entry(hass, "sensor", key)
+        assert registry_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC
+    assert _registry_entry(hass, "sensor", "ethernet_signal_strength") is None
+
+
+async def test_network_signal_sensor_only_for_reported_interfaces(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    wifi_only = {"wifi": {"enabled": True, "active_route": True, "signal_strength_percent": 55}}
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw(network_status=wifi_only)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _entity_state(hass, "sensor", "active_network").state == "wifi"
+    assert _registry_entry(hass, "sensor", "wifi_signal_strength") is not None
+    assert _registry_entry(hass, "sensor", "cellular_signal_strength") is None
+
+
+@pytest.mark.parametrize(
+    ("data", "network_status"),
+    [
+        (ENTRY_DATA, None),
+        ({CONF_CONN_TYPE: CONN_TYPE_CLOUD, CONF_AUTHPATH: "/auth"}, NETWORK_STATUS),
+    ],
+    ids=["no_answer", "cloud"],
+)
+async def test_no_network_entities_without_a_status(
+    hass: HomeAssistant, data: dict, network_status: dict | None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=data)
+    entry.add_to_hass(hass)
+    pw = make_fake_pw(network_status=network_status)
+
+    with (
+        patch(CONNECT_TARGET, return_value=pw),
+        patch("custom_components.pypowerwall.coordinator._cloud_auth_email", return_value=None),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _registry_entry(hass, "sensor", "active_network") is None
+    assert _registry_entry(hass, "binary_sensor", "internet_connectivity") is None
+    if data[CONF_CONN_TYPE] == CONN_TYPE_CLOUD:
+        pw.network_status.assert_not_called()

@@ -94,6 +94,9 @@ The integration ships a translation file for every language Home Assistant suppo
 | Firmware version | sensor | diagnostic |
 | Uptime | sensor | diagnostic, seconds |
 | Tariff name, utility, code, currency | sensor | diagnostic, the site's utility tariff from `get_tariff()` ([fields](https://github.com/jasonacox/pypowerwall/blob/v0.26.0/API.md#tesla-tariff-and-time-of-use-settings)). **Cloud and FleetAPI modes only.** |
+| Active network | sensor | diagnostic, the gateway interface carrying its default route: `wifi`, `eth` or `gsm` (cellular), from pypowerwall's `network_status()`. **TEDAPI, hybrid and v1r modes only**, read once a minute, and added once the gateway answers (a Powerwall 2 doesn't over v1r). |
+| Wi-Fi signal strength, cellular signal strength | sensor | **⚠️ Disabled by default.** Diagnostic, %, same source and modes; one per interface the gateway reports. No Ethernet one: a wired link reports 0 %. |
+| Internet connectivity, Tesla connectivity | binary_sensor | diagnostic, connectivity, whether the active interface reaches the internet and Tesla's servers; same source and modes. |
 | `<device>` temperature | sensor | one per battery pack reported by `vitals()`, added dynamically |
 | `<device>` fan A/B speed, duty | sensor | **⚠️ Disabled by default.** Diagnostic RPM and drive duty-cycle (%) for each Powerwall 3 inverter fan, added dynamically. Needs a TEDAPI-backed mode with the default `V2024_06` API version ([why](https://github.com/jasonacox/pypowerwall/blob/v0.26.0/RELEASE.md)); not reported by Powerwall 2, Cloud, or FleetAPI. |
 | Reconnect to grid | button | physically closes the grid contactor, reconnecting the home to the utility grid |

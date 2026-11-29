@@ -10,11 +10,11 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PypowerwallConfigEntry
-from .coordinator import PowerwallDataUpdateCoordinator
+from .coordinator import PowerwallData, PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
 
@@ -69,6 +69,36 @@ ALERT_BINARY_SENSOR_DESCRIPTIONS: tuple[PowerwallAlertBinarySensorDescription, .
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class PowerwallNetworkBinarySensorDescription(BinarySensorEntityDescription):
+    """Describes a connectivity check the gateway reports per network interface."""
+
+    field: str
+
+
+# Reads the interface that carries the gateway's default route, i.e. the one it
+# actually uses; off when no interface has the route.
+NETWORK_BINARY_SENSOR_DESCRIPTIONS: tuple[PowerwallNetworkBinarySensorDescription, ...] = (
+    PowerwallNetworkBinarySensorDescription(
+        key="internet_connectivity",
+        translation_key="internet_connectivity",
+        field="connected_internet",
+    ),
+    PowerwallNetworkBinarySensorDescription(
+        key="tesla_connectivity",
+        translation_key="tesla_connectivity",
+        field="connected_tesla",
+    ),
+)
+
+
+def _active_interface(data: PowerwallData) -> dict | None:
+    for interface in (data.network or {}).values():
+        if interface.get("active_route"):
+            return interface
+    return None
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: PypowerwallConfigEntry,
@@ -85,6 +115,23 @@ async def async_setup_entry(
             ),
         ]
     )
+
+    network_added = False
+
+    @callback
+    def _add_network_binary_sensors() -> None:
+        # Added once the gateway has answered network_status(), like the sensors.
+        nonlocal network_added
+        if network_added or coordinator.data.network is None:
+            return
+        network_added = True
+        async_add_entities(
+            PowerwallNetworkBinarySensor(coordinator, description)
+            for description in NETWORK_BINARY_SENSOR_DESCRIPTIONS
+        )
+
+    _add_network_binary_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_network_binary_sensors))
 
 
 class PowerwallGridConnectedBinarySensor(PowerwallEntity, BinarySensorEntity):
@@ -122,3 +169,29 @@ class PowerwallAlertBinarySensor(PowerwallEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         active = self.coordinator.data.alerts
         return any(alert in active for alert in self.entity_description.alerts)
+
+
+class PowerwallNetworkBinarySensor(PowerwallEntity, BinarySensorEntity):
+    """On while the gateway's active network interface passes the described check."""
+
+    entity_description: PowerwallNetworkBinarySensorDescription
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: PowerwallDataUpdateCoordinator,
+        description: PowerwallNetworkBinarySensorDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{self._din}_{description.key}"
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data.network is not None
+
+    @property
+    def is_on(self) -> bool:
+        interface = _active_interface(self.coordinator.data)
+        return bool(interface and interface.get(self.entity_description.field))

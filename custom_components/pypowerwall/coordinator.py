@@ -36,6 +36,10 @@ from .const import (
     CONN_TYPE_TEDAPI_V1R,
     DOMAIN,
     GRID_CONTROL_CONN_TYPES,
+    NETWORK_INTERFACES,
+    NETWORK_STATUS_CONN_TYPES,
+    NETWORK_STATUS_INTERVAL,
+    NETWORK_STATUS_MAX_MISSES,
     POWERWALL_REQUEST_TIMEOUT,
     TARIFF_CONN_TYPES,
 )
@@ -77,6 +81,8 @@ class PowerwallData:
     tariff_utility: str | None = None
     tariff_code: str | None = None
     tariff_currency: str | None = None
+    # network_status() per interface (wifi/eth/gsm), None until the gateway answers.
+    network: dict[str, dict[str, Any]] | None = None
 
 
 FAN_SIGNALS = ("PCH_FanSpeed_A", "PCH_FanSpeed_B", "PCH_FanDuty_A", "PCH_FanDuty_B")
@@ -98,6 +104,20 @@ def _extract_fans(vitals: dict | None) -> dict[str, dict[str, float | None]]:
         if any(value is not None for value in signals.values()):
             fans[device] = signals
     return fans
+
+
+def _extract_network(status: object) -> dict[str, dict[str, Any]] | None:
+    """Keep the interfaces of a network_status() payload, or None without any.
+
+    network_status() is called without details, so the payload has no SSID, MAC
+    or IP address; only the per-interface status dicts are kept.
+    """
+    if not isinstance(status, dict):
+        return None
+    interfaces = {
+        name: status[name] for name in NETWORK_INTERFACES if isinstance(status.get(name), dict)
+    }
+    return interfaces or None
 
 
 def _safe_round(value: float | None, digits: int) -> float | None:
@@ -188,6 +208,10 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         self.pw = pw
         self.conn_type = entry.data[CONF_CONN_TYPE]
         self._last_reconnect = time.monotonic()
+        self._network: dict[str, dict[str, Any]] | None = None
+        self._network_read_at: float | None = None
+        self._network_misses = 0
+        self._network_answered = False
 
     async def _async_update_data(self) -> PowerwallData:
         try:
@@ -237,7 +261,44 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
             raise UpdateFailed(f"Error communicating with Powerwall: {exc}") from exc
         if data.din is None:
             raise UpdateFailed("Powerwall did not return a status payload")
+        data.network = await self._async_network_status()
         return data
+
+    async def _async_network_status(self) -> dict[str, dict[str, Any]] | None:
+        """Gateway network status, read at most every NETWORK_STATUS_INTERVAL seconds.
+
+        Kept between reads, so every poll carries the last answer. A failed read
+        clears it (the entities go unavailable) and never fails the poll. Until the
+        gateway has answered once, it stops asking after NETWORK_STATUS_MAX_MISSES
+        empty results: a Powerwall 2 refuses the request over v1r, and pypowerwall
+        logs an error for every refusal.
+        """
+        if self.conn_type not in NETWORK_STATUS_CONN_TYPES:
+            return None
+        if not self._network_answered and self._network_misses >= NETWORK_STATUS_MAX_MISSES:
+            return None
+        now = time.monotonic()
+        last = self._network_read_at
+        if last is not None and now - last < NETWORK_STATUS_INTERVAL:
+            return self._network
+        self._network_read_at = now
+        try:
+            status = await self.hass.async_add_executor_job(self.pw.network_status)
+        except Exception:  # noqa: BLE001 - a network status failure must not fail the poll
+            _LOGGER.debug("Reading the gateway network status failed", exc_info=True)
+            status = None
+        self._network = _extract_network(status)
+        if self._network is not None:
+            self._network_answered = True
+        elif not self._network_answered:
+            self._network_misses += 1
+            if self._network_misses >= NETWORK_STATUS_MAX_MISSES:
+                _LOGGER.info(
+                    "The gateway did not answer the network status request %d times in a"
+                    " row; not asking again until the entry reloads",
+                    self._network_misses,
+                )
+        return self._network
 
 
 def _cloud_auth_email(authpath: str) -> str | None:

@@ -28,7 +28,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from . import PypowerwallConfigEntry
-from .const import CONF_CONN_TYPE, TARIFF_CONN_TYPES
+from .const import CONF_CONN_TYPE, NETWORK_INTERFACES, TARIFF_CONN_TYPES
 from .coordinator import FAN_SIGNALS, PowerwallData, PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
@@ -39,6 +39,17 @@ class PowerwallSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[PowerwallData], object]
     attributes_fn: Callable[[PowerwallData], dict[str, object]] | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PowerwallNetworkSensorDescription(PowerwallSensorDescription):
+    """Describes a sensor backed by the gateway's network status.
+
+    ``interface`` is the network_status() interface the sensor needs (None for one
+    that reads them all); the sensor is only added once the gateway reports it.
+    """
+
+    interface: str | None = None
 
 
 _GO_DURATION = re.compile(r"^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$")
@@ -106,6 +117,22 @@ def _grid_export_power(data: PowerwallData) -> float | None:
     if data.grid_power is None:
         return None
     return max(-data.grid_power, 0)
+
+
+def _active_network(data: PowerwallData) -> str | None:
+    """The interface carrying the gateway's default route (wifi, eth or gsm)."""
+    for name, interface in (data.network or {}).items():
+        if interface.get("active_route"):
+            return name
+    return None
+
+
+def _signal_strength(data: PowerwallData, name: str) -> int | None:
+    """Signal strength (%) of one interface, None while it is missing or disabled."""
+    interface = (data.network or {}).get(name)
+    if not interface or not interface.get("enabled"):
+        return None
+    return interface.get("signal_strength_percent")
 
 
 def _trapezoidal_energy_delta_kwh(power1: float, power2: float, elapsed_seconds: float) -> float:
@@ -313,6 +340,40 @@ TARIFF_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
 )
 
 
+# From network_status() (TEDAPI, hybrid and v1r modes). No Ethernet signal sensor:
+# the gateway reports 0 % for a wired link.
+NETWORK_SENSOR_DESCRIPTIONS: tuple[PowerwallNetworkSensorDescription, ...] = (
+    PowerwallNetworkSensorDescription(
+        key="active_network",
+        translation_key="active_network",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(NETWORK_INTERFACES),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_active_network,
+    ),
+    PowerwallNetworkSensorDescription(
+        key="wifi_signal_strength",
+        translation_key="wifi_signal_strength",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        interface="wifi",
+        value_fn=lambda data: _signal_strength(data, "wifi"),
+    ),
+    PowerwallNetworkSensorDescription(
+        key="cellular_signal_strength",
+        translation_key="cellular_signal_strength",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        interface="gsm",
+        value_fn=lambda data: _signal_strength(data, "gsm"),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: PypowerwallConfigEntry,
@@ -367,6 +428,29 @@ async def async_setup_entry(
     _add_new_fan_sensors()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_fan_sensors))
 
+    known_network_sensors: set[str] = set()
+
+    @callback
+    def _add_new_network_sensors() -> None:
+        # Added once the gateway has answered, so modes and gateways without
+        # network_status() don't get permanently unavailable entities.
+        network = coordinator.data.network
+        if network is None:
+            return
+        new = [
+            description
+            for description in NETWORK_SENSOR_DESCRIPTIONS
+            if description.key not in known_network_sensors
+            and (description.interface is None or description.interface in network)
+        ]
+        if not new:
+            return
+        known_network_sensors.update(description.key for description in new)
+        async_add_entities(PowerwallNetworkSensor(coordinator, description) for description in new)
+
+    _add_new_network_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_network_sensors))
+
 
 class PowerwallSensor(PowerwallEntity, SensorEntity):
     """A pypowerwall sensor driven by a PowerwallSensorDescription."""
@@ -389,6 +473,14 @@ class PowerwallSensor(PowerwallEntity, SensorEntity):
         if self.entity_description.attributes_fn is None:
             return None
         return self.entity_description.attributes_fn(self.coordinator.data)
+
+
+class PowerwallNetworkSensor(PowerwallSensor):
+    """A sensor from the gateway's network status, unavailable while it is unknown."""
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data.network is not None
 
 
 class PowerwallTempSensor(PowerwallEntity, SensorEntity):

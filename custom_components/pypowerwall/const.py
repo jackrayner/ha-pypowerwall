@@ -52,6 +52,19 @@ TARIFF_CONN_TYPES = (CONN_TYPE_CLOUD, CONN_TYPE_FLEETAPI)
 # no-op. Used to gate the go_off_grid/reconnect_grid buttons in button.py.
 GRID_ISLANDING_CONN_TYPES = (CONN_TYPE_TEDAPI_V1R,)
 
+# network_status() (pypowerwall 0.26.0+) asks the gateway for its Wi-Fi, Ethernet and
+# cellular status over TEDAPI; other modes log an error and return None. Used to gate
+# the coordinator's polling and the network entities.
+NETWORK_STATUS_CONN_TYPES = (CONN_TYPE_TEDAPI, CONN_TYPE_HYBRID, CONN_TYPE_TEDAPI_V1R)
+# Each request takes about a second on a Powerwall 3 over v1r, and the status changes
+# slowly, so it is read at most this often (seconds) rather than on every poll.
+NETWORK_STATUS_INTERVAL = 60
+# Before the first answer, stop asking after this many empty results in a row: a
+# Powerwall 2 refuses the request over v1r, and pypowerwall logs an error each time.
+NETWORK_STATUS_MAX_MISSES = 3
+# Interfaces in network_status()'s payload: Wi-Fi, Ethernet and cellular.
+NETWORK_INTERFACES = ("wifi", "eth", "gsm")
+
 DEFAULT_SCAN_INTERVAL = 5
 # Cloud/FleetAPI modes poll Tesla's rate-limited cloud API rather than a LAN
 # gateway, so they default to a slower interval to avoid throttling; see

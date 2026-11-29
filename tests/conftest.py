@@ -5,6 +5,33 @@ import pytest
 DIN = "1232100-00-E--TG123456789ABC"
 
 
+def _interface(active_route: bool, signal: int, state: str = "INVALID") -> dict:
+    return {
+        "enabled": True,
+        "active_route": active_route,
+        "connected_physical": True,
+        "connected_internet": True,
+        "connected_tesla": True,
+        "signal_strength_percent": signal,
+        "rssi": None,
+        "snr": None,
+        "device_state": f"NETWORK_DEVICE_STATE_{state}",
+        "device_state_reason": f"NETWORK_DEVICE_STATE_REASON_{state}",
+    }
+
+
+# network_status() as a Powerwall 3 (firmware 26.34.3) answered it over v1r: wired,
+# with Wi-Fi and cellular up as standby links. Ethernet reports a 0 % signal.
+NETWORK_STATUS = {
+    "eth": _interface(True, 0),
+    "wifi": {
+        **_interface(False, 55, "READY"),
+        "device_state_reason": "NETWORK_DEVICE_STATE_REASON_NONE",
+    },
+    "gsm": _interface(False, 80),
+}
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     yield
@@ -78,4 +105,5 @@ def make_fake_pw(**overrides) -> MagicMock:
     pw.resume_battery_operation.return_value = {"resume_battery_operation": True}
     pw.go_off_grid.return_value = {"result": "ok"}
     pw.reconnect_grid.return_value = {"result": "ok"}
+    pw.network_status.return_value = overrides.get("network_status", NETWORK_STATUS)
     return pw
