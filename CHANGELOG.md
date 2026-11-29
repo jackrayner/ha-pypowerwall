@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.15.0...0.16.0) (2026-11-29)
+
+
+### Features
+
+* add per-inverter solar string sensors ([63465da](https://github.com/jackrayner/ha-pypowerwall/commit/63465daccca4617b7173b26eee1422e873f6f4ee))
+* add per-inverter solar string sensors ([92496d7](https://github.com/jackrayner/ha-pypowerwall/commit/92496d7c477927857e298f19659103563d75c3d2))
+
 ## [0.15.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.14.1...0.15.0) (2026-11-28)
 
 
