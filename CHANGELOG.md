@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.0...0.16.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* hold lifetime energy counters through watt-hour jitter ([9e43e0e](https://github.com/jackrayner/ha-pypowerwall/commit/9e43e0e74e3c11d85a90652307892dbf0eb55cbe))
+* hold lifetime energy counters through watt-hour jitter ([c11bf79](https://github.com/jackrayner/ha-pypowerwall/commit/c11bf79cd2a1673e75ed6db2d877b3a08340590f))
+
 ## [0.16.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.15.0...0.16.0) (2026-11-29)
 
 
