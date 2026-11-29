@@ -34,11 +34,10 @@ AUTH_CACHE_FILENAMES = {
 
 # set_grid_charging()/get_grid_charging() and set_grid_export()/get_grid_export() are
 # implemented by the Cloud and FleetAPI backends and, since pypowerwall 0.15.0, by the
-# TEDAPI backend as a LAN config write over the signed v1r transport. pypowerwall's
-# facade docstrings still say Cloud/FleetAPI only; they predate the v1r support. Plain
-# TEDAPI/hybrid/local don't support it -- the TEDAPI setters log "requires v1r
-# transport" and return None. Used to gate the switch.py and select.py entities that
-# expose them, and the coordinator's polling.
+# TEDAPI backend as a LAN config write over the signed v1r transport (pypowerwall's
+# docstrings say so since 0.26.0). Plain TEDAPI/hybrid/local can't write them -- the
+# TEDAPI setters log "requires v1r transport" and return None. Used to gate the
+# switch.py and select.py entities that expose them, and the coordinator's polling.
 GRID_CONTROL_CONN_TYPES = (CONN_TYPE_CLOUD, CONN_TYPE_FLEETAPI, CONN_TYPE_TEDAPI_V1R)
 
 # Modes that talk to Tesla's rate-limited cloud API rather than a LAN gateway.
