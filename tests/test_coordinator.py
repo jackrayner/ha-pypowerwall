@@ -24,11 +24,14 @@ from custom_components.pypowerwall.const import (
     CONN_TYPE_TEDAPI,
     CONN_TYPE_TEDAPI_V1R,
     DOMAIN,
+    NETWORK_STATUS_INTERVAL,
+    NETWORK_STATUS_MAX_MISSES,
     POWERWALL_REQUEST_TIMEOUT,
 )
 from custom_components.pypowerwall.coordinator import (
     PowerwallData,
     PowerwallDataUpdateCoordinator,
+    _extract_network,
     _fetch_data,
     async_connect_powerwall,
     build_powerwall_kwargs,
@@ -580,3 +583,86 @@ class TestConnectFailureMessage:
             )
 
         assert str(exc.value) == "Unable to connect to Powerwall (tedapi mode)"
+
+
+class TestExtractNetwork:
+    def test_keeps_the_known_interfaces(self):
+        wifi = {"active_route": True}
+        status = {"wifi": wifi, "eth": None, "wifi_config": {"ssid": "x"}}
+        assert _extract_network(status) == {"wifi": wifi}
+
+    @pytest.mark.parametrize("status", [None, "{}", {}, {"eth": None}])
+    def test_nothing_usable_is_none(self, status):
+        assert _extract_network(status) is None
+
+
+class TestNetworkStatus:
+    WIFI = {"wifi": {"enabled": True, "active_route": True, "signal_strength_percent": 60}}
+
+    def _coordinator(self, hass: HomeAssistant, conn_type: str = CONN_TYPE_TEDAPI_V1R, **pw):
+        entry = MockConfigEntry(domain=DOMAIN, data={CONF_CONN_TYPE: conn_type})
+        entry.add_to_hass(hass)
+        client = _make_pw()
+        client.network_status.configure_mock(**pw)
+        return PowerwallDataUpdateCoordinator(hass, entry, client, 5), client
+
+    @pytest.mark.parametrize(
+        "conn_type", [CONN_TYPE_TEDAPI, CONN_TYPE_HYBRID, CONN_TYPE_TEDAPI_V1R]
+    )
+    async def test_read_in_tedapi_modes(self, hass: HomeAssistant, conn_type: str):
+        coordinator, client = self._coordinator(hass, conn_type, return_value=self.WIFI)
+        data = await coordinator._async_update_data()
+
+        assert data.network == self.WIFI
+        client.network_status.assert_called_once_with()
+
+    @pytest.mark.parametrize("conn_type", [CONN_TYPE_LOCAL, CONN_TYPE_CLOUD, CONN_TYPE_FLEETAPI])
+    async def test_not_read_in_other_modes(self, hass: HomeAssistant, conn_type: str):
+        coordinator, client = self._coordinator(hass, conn_type, return_value=self.WIFI)
+        data = await coordinator._async_update_data()
+
+        assert data.network is None
+        client.network_status.assert_not_called()
+
+    async def test_read_once_per_interval_and_kept_between(self, hass: HomeAssistant, freezer):
+        coordinator, client = self._coordinator(hass, return_value=self.WIFI)
+        await coordinator._async_update_data()
+        freezer.tick(NETWORK_STATUS_INTERVAL - 1)
+        data = await coordinator._async_update_data()
+
+        assert data.network == self.WIFI
+        assert client.network_status.call_count == 1
+
+        freezer.tick(1)
+        await coordinator._async_update_data()
+        assert client.network_status.call_count == 2
+
+    async def test_failure_clears_it_without_failing_the_poll(
+        self, hass: HomeAssistant, freezer
+    ):
+        coordinator, client = self._coordinator(hass, return_value=self.WIFI)
+        await coordinator._async_update_data()
+        client.network_status.side_effect = Exception("timeout")
+        freezer.tick(NETWORK_STATUS_INTERVAL)
+        data = await coordinator._async_update_data()
+
+        assert data.network is None
+        assert data.din is not None
+
+    async def test_stops_asking_when_it_never_answers(self, hass: HomeAssistant, freezer):
+        coordinator, client = self._coordinator(hass, return_value=None)
+        for _ in range(NETWORK_STATUS_MAX_MISSES + 2):
+            await coordinator._async_update_data()
+            freezer.tick(NETWORK_STATUS_INTERVAL)
+
+        assert client.network_status.call_count == NETWORK_STATUS_MAX_MISSES
+
+    async def test_keeps_asking_after_it_has_answered(self, hass: HomeAssistant, freezer):
+        coordinator, client = self._coordinator(hass, return_value=self.WIFI)
+        await coordinator._async_update_data()
+        client.network_status.return_value = None
+        for _ in range(NETWORK_STATUS_MAX_MISSES + 2):
+            freezer.tick(NETWORK_STATUS_INTERVAL)
+            await coordinator._async_update_data()
+
+        assert client.network_status.call_count == NETWORK_STATUS_MAX_MISSES + 3

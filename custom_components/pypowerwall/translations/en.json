@@ -172,7 +172,17 @@
       "tariff_currency": { "name": "Tariff currency" },
       "battery_temp": { "name": "{device} temperature" },
       "fan_speed": { "name": "{device} fan {fan} speed" },
-      "fan_duty": { "name": "{device} fan {fan} duty" }
+      "fan_duty": { "name": "{device} fan {fan} duty" },
+      "active_network": {
+        "name": "Active network",
+        "state": {
+          "wifi": "Wi-Fi",
+          "eth": "Ethernet",
+          "gsm": "Cellular"
+        }
+      },
+      "wifi_signal_strength": { "name": "Wi-Fi signal strength" },
+      "cellular_signal_strength": { "name": "Cellular signal strength" }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Grid connected" },
@@ -182,7 +192,9 @@
       "self_consumption_reserve_limit": { "name": "Battery at reserve limit" },
       "solar_charge_only_limited": { "name": "Solar charge only limited" },
       "backfeed_limited": { "name": "Backfeed limited" },
-      "site_min_power_limited": { "name": "Site minimum power limited" }
+      "site_min_power_limited": { "name": "Site minimum power limited" },
+      "internet_connectivity": { "name": "Internet connectivity" },
+      "tesla_connectivity": { "name": "Tesla connectivity" }
     },
     "number": {
       "battery_reserve": { "name": "Battery reserve" }
