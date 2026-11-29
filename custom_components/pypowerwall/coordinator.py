@@ -138,6 +138,30 @@ def _wh_to_kwh(value: float | None) -> float | None:
     return value / 1000
 
 
+LIFETIME_ENERGY_FIELDS = (
+    "battery_energy_imported",
+    "battery_energy_exported",
+    "grid_energy_imported",
+    "grid_energy_exported",
+    "solar_energy_exported",
+    "home_energy_imported",
+)
+COUNTER_JITTER_KWH = 0.01
+
+
+def _hold_counter_jitter(previous: PowerwallData | None, current: PowerwallData) -> None:
+    # The gateway's lifetime counters occasionally step back by a watt-hour between
+    # polls. Home Assistant warns on any decrease of a total_increasing sensor and asks
+    # for a bug report, so a drop within COUNTER_JITTER_KWH keeps the previous value.
+    # Larger drops pass through so a genuine meter reset still reaches Home Assistant.
+    if previous is None:
+        return
+    for name in LIFETIME_ENERGY_FIELDS:
+        old, new = getattr(previous, name), getattr(current, name)
+        if old is not None and new is not None and 0 < old - new <= COUNTER_JITTER_KWH:
+            setattr(current, name, old)
+
+
 def _fetch_data(pw: pypowerwall.Powerwall, conn_type: str | None = None) -> PowerwallData:
     grid_status = pw.grid_status()
     # verbose=True returns the full /api/meters/aggregates entry for the battery meter
@@ -264,6 +288,7 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
             raise UpdateFailed(f"Error communicating with Powerwall: {exc}") from exc
         if data.din is None:
             raise UpdateFailed("Powerwall did not return a status payload")
+        _hold_counter_jitter(self.data, data)
         return data
 
 
