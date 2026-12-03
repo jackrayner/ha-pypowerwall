@@ -62,6 +62,7 @@ The integration ships a translation file for every language Home Assistant suppo
 | Grid charging | switch | writable — allow/disallow charging the battery from the grid. **Cloud, FleetAPI and TEDAPI v1r LAN modes only** (in v1r it is a config write to the gateway over the LAN, no cloud account needed). |
 | Grid export | select | `battery_ok` / `pv_only` / `never`, writable — sets the grid export policy. **Cloud, FleetAPI and TEDAPI v1r LAN modes only.** |
 | Backup time remaining | sensor | hours |
+| Battery capacity | sensor | kWh, the battery's full-pack energy (`nominal_full_pack_energy` from `system_status()`), read every 30 minutes since it only changes as the battery ages. Appears once the gateway or Tesla's cloud reports it. On Home Assistant 2026.12 and later it can be picked as the battery's usable capacity in the Energy dashboard. |
 | Grid power | sensor | W, signed — negative while exporting, positive while importing |
 | Grid import power | sensor | W, the importing portion of grid power as a positive value (0 when exporting or idle) |
 | Grid export power | sensor | W, the exporting portion of grid power as a positive value (0 when importing or idle) |

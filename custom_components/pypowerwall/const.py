@@ -74,6 +74,10 @@ POWERWALL_REQUEST_TIMEOUT = 10
 # tokens rotated by another client on the same file or a re-run of pypowerwall setup.
 CLOUD_RECONNECT_INTERVAL = 300
 
+# The battery's full-pack energy only changes as the battery ages, so the coordinator reads
+# system_status() for it at most this often (seconds) rather than on every poll.
+BATTERY_CAPACITY_INTERVAL = 1800
+
 # Max backup (storm watch) actions -- momentary, not persistent state, so they're
 # exposed as services (registered in __init__.py, v1r LAN mode only) rather than
 # entities. See pypowerwall.Powerwall.schedule_max_backup()/cancel_max_backup().
