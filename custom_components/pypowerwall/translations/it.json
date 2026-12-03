@@ -143,6 +143,7 @@
       "battery_level": { "name": "Livello batteria" },
       "battery_level_app": { "name": "Livello batteria (app Tesla)" },
       "backup_time_remaining": { "name": "Tempo di backup rimanente" },
+      "battery_capacity": { "name": "Capacità batteria" },
       "grid_power": { "name": "Potenza rete" },
       "grid_import_power": { "name": "Potenza prelevata dalla rete" },
       "grid_export_power": { "name": "Potenza immessa in rete" },
