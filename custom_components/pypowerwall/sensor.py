@@ -378,6 +378,25 @@ async def async_setup_entry(
     _add_new_temp_sensors()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_temp_sensors))
 
+    known_diagnostic_temperatures: set[tuple[str, str]] = set()
+
+    @callback
+    def _add_new_diagnostic_temperatures() -> None:
+        new_sensors = {
+            (device, metric)
+            for device, readings in coordinator.data.diagnostic_temperatures.items()
+            for metric in readings
+        } - known_diagnostic_temperatures
+        known_diagnostic_temperatures.update(new_sensors)
+        if new_sensors:
+            async_add_entities(
+                PowerwallDiagnosticTemperatureSensor(coordinator, device, metric)
+                for device, metric in new_sensors
+            )
+
+    _add_new_diagnostic_temperatures()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_diagnostic_temperatures))
+
     known_fan_sensors: set[tuple[str, str]] = set()
 
     @callback
@@ -463,6 +482,34 @@ class PowerwallTempSensor(PowerwallEntity, SensorEntity):
     @property
     def available(self) -> bool:
         return super().available and self._device in self.coordinator.data.temps
+
+
+class PowerwallDiagnosticTemperatureSensor(PowerwallEntity, SensorEntity):
+    """An inverter diagnostic temperature sensor."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, coordinator: PowerwallDataUpdateCoordinator, device: str, metric: str
+    ) -> None:
+        super().__init__(coordinator)
+        self._device = device
+        self._metric = metric
+        self._attr_unique_id = f"{self._din}_{metric}_{device}"
+        self._attr_translation_key = f"inverter_{metric}_temperature"
+        self._attr_translation_placeholders = {"device": device}
+
+    @property
+    def native_value(self):
+        return self.coordinator.data.diagnostic_temperatures.get(self._device, {}).get(
+            self._metric
+        )
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
 
 
 class PowerwallFanSensor(PowerwallEntity, SensorEntity):

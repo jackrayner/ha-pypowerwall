@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import time
 from collections.abc import Mapping
@@ -72,6 +73,7 @@ class PowerwallData:
     home_power: float | None = None
     temps: dict[str, float] = field(default_factory=dict)
     fans: dict[str, dict[str, float | None]] = field(default_factory=dict)
+    diagnostic_temperatures: dict[str, dict[str, float]] = field(default_factory=dict)
     strings: dict[str, dict[str, dict[str, float | None]]] = field(default_factory=dict)
     alerts: list[str] = field(default_factory=list)
     tariff_name: str | None = None
@@ -105,6 +107,20 @@ def _extract_strings(vitals: dict | None) -> dict[str, dict[str, dict[str, float
             if readings:
                 strings.setdefault(device, {})[string] = readings
     return strings
+
+
+def _extract_diagnostic_temperatures(vitals: dict | None) -> dict[str, dict[str, float]]:
+    """Extract confirmed inverter temperatures without additional polling."""
+    temperatures: dict[str, dict[str, float]] = {}
+    if not isinstance(vitals, dict):
+        return temperatures
+    for device, block in vitals.items():
+        if not device.startswith("TEPINV--") or not isinstance(block, dict):
+            continue
+        value = block.get("PINV_HeatsinkTemp")
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+            temperatures[device] = {"heatsink": value}
+    return temperatures
 
 
 def _extract_fans(vitals: dict | None) -> dict[str, dict[str, float | None]]:
@@ -200,6 +216,7 @@ def _fetch_data(pw: pypowerwall.Powerwall, conn_type: str | None = None) -> Powe
         home_power=_safe_round(home_meter.get("instant_power"), 0),
         temps=pw.temps() or {},
         fans=_extract_fans(vitals),
+        diagnostic_temperatures=_extract_diagnostic_temperatures(vitals),
         strings=_extract_strings(vitals),
         alerts=sorted(pw.alerts() or []),
     )

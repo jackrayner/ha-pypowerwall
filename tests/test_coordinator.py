@@ -87,6 +87,33 @@ def _make_pw(**overrides):
 
 
 class TestFetchData:
+    def test_heatsink_diagnostics_share_vitals_poll(self):
+        pw = _make_pw(
+            vitals={
+                "TEPINV--pw2": {"PINV_HeatsinkTemp": 58.9},
+                "TEPINV--pw3": {"PCH_FanSpeed_A": 1200},
+                "TEPINV--zero": {"PINV_HeatsinkTemp": 0},
+                "TEPINV--missing": {"PINV_HeatsinkTemp": None},
+                "TEPINV--invalid": {"PINV_HeatsinkTemp": "bad"},
+                "TEPINV--boolean": {"PINV_HeatsinkTemp": True},
+                "TEPINV--nan": {"PINV_HeatsinkTemp": float("nan")},
+                "TEPINV--infinite": {"PINV_HeatsinkTemp": float("inf")},
+                "TETHC--other": {"PINV_HeatsinkTemp": 30},
+            }
+        )
+        data = _fetch_data(pw, CONN_TYPE_TEDAPI_V1R)
+        assert data.diagnostic_temperatures == {
+            "TEPINV--pw2": {"heatsink": 58.9},
+            "TEPINV--zero": {"heatsink": 0},
+        }
+        assert data.fans["TEPINV--pw3"]["PCH_FanSpeed_A"] == 1200
+        pw.vitals.assert_called_once()
+
+    @pytest.mark.parametrize("vitals", [None, {}, {"TEPINV--missing": None}])
+    def test_heatsink_diagnostics_missing_vitals(self, vitals):
+        data = _fetch_data(_make_pw(vitals=vitals), CONN_TYPE_TEDAPI_V1R)
+        assert data.diagnostic_temperatures == {}
+
     def test_string_readings_share_vitals_poll_with_fans(self):
         pw = _make_pw(
             vitals={
