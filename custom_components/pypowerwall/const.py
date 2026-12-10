@@ -74,6 +74,10 @@ POWERWALL_REQUEST_TIMEOUT = 10
 # tokens rotated by another client on the same file or a re-run of pypowerwall setup.
 CLOUD_RECONNECT_INTERVAL = 300
 
+# The site's import/export limits and nominal power are installer settings that rarely
+# change, so the coordinator reads /api/site_info for them at most this often (seconds).
+SITE_INFO_INTERVAL = 1800
+
 # Max backup (storm watch) actions -- momentary, not persistent state, so they're
 # exposed as services (registered in __init__.py, v1r LAN mode only) rather than
 # entities. See pypowerwall.Powerwall.schedule_max_backup()/cancel_max_backup().

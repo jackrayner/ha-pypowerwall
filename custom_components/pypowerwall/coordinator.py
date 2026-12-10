@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import time
 from collections.abc import Mapping
@@ -37,10 +38,29 @@ from .const import (
     DOMAIN,
     GRID_CONTROL_CONN_TYPES,
     POWERWALL_REQUEST_TIMEOUT,
+    SITE_INFO_INTERVAL,
     TARIFF_CONN_TYPES,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+# The gateway stores "no limit" on the site meter as this many kW (negative for export).
+SITE_METER_NO_LIMIT_KW = 1_000_000_000
+
+
+@dataclass(frozen=True)
+class SiteInfo:
+    """The site's grid limits and nominal power from /api/site_info, in kW.
+
+    A limit of None with its *_reported flag set means the site has no limit.
+    """
+
+    import_limit: float | None = None
+    export_limit: float | None = None
+    import_limit_reported: bool = False
+    export_limit_reported: bool = False
+    nominal_power: float | None = None
 
 
 @dataclass
@@ -78,6 +98,7 @@ class PowerwallData:
     tariff_utility: str | None = None
     tariff_code: str | None = None
     tariff_currency: str | None = None
+    site_info: SiteInfo | None = None
 
 
 FAN_SIGNALS = ("PCH_FanSpeed_A", "PCH_FanSpeed_B", "PCH_FanDuty_A", "PCH_FanDuty_B")
@@ -136,6 +157,41 @@ def _wh_to_kwh(value: float | None) -> float | None:
     if value is None or value <= 0:
         return None
     return value / 1000
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _site_limit_kw(value: object, sign: int) -> float | None:
+    if not _is_number(value):
+        return None
+    limit = sign * value
+    if limit >= SITE_METER_NO_LIMIT_KW:
+        return None
+    # A bound on the wrong side of zero leaves no room in that direction.
+    return round(max(0.0, limit), 3)
+
+
+def _parse_site_info(payload: object) -> SiteInfo | None:
+    """The grid limits and nominal power from a poll("/api/site_info") payload."""
+    if not isinstance(payload, dict):
+        return None
+    import_limit = payload.get("max_site_meter_power_kW")
+    export_limit = payload.get("min_site_meter_power_kW")
+    nominal_power = payload.get("nominal_system_power_kW")
+    info = SiteInfo(
+        import_limit=_site_limit_kw(import_limit, 1),
+        export_limit=_site_limit_kw(export_limit, -1),
+        import_limit_reported=_is_number(import_limit),
+        export_limit_reported=_is_number(export_limit),
+        nominal_power=(
+            round(nominal_power, 3) if _is_number(nominal_power) and nominal_power > 0 else None
+        ),
+    )
+    if not (info.import_limit_reported or info.export_limit_reported or info.nominal_power):
+        return None
+    return info
 
 
 LIFETIME_ENERGY_FIELDS = (
@@ -239,6 +295,8 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         self.pw = pw
         self.conn_type = entry.data[CONF_CONN_TYPE]
         self._last_reconnect = time.monotonic()
+        self._site_info: SiteInfo | None = None
+        self._site_info_read: float | None = None
 
     async def _async_update_data(self) -> PowerwallData:
         try:
@@ -289,7 +347,31 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         if data.din is None:
             raise UpdateFailed("Powerwall did not return a status payload")
         _hold_counter_jitter(self.data, data)
+        data.site_info = await self._async_site_info()
         return data
+
+    async def _async_site_info(self) -> SiteInfo | None:
+        """Grid limits and nominal power, read at most every SITE_INFO_INTERVAL seconds.
+
+        Every mode answers /api/site_info (TEDAPI from the gateway config, local mode
+        from the gateway itself, Cloud and FleetAPI from Tesla's site config). The last
+        value is kept between reads, and a failed or empty read keeps it too without
+        failing the poll.
+        """
+        now = time.monotonic()
+        last = self._site_info_read
+        if last is not None and now - last < SITE_INFO_INTERVAL:
+            return self._site_info
+        self._site_info_read = now
+        try:
+            payload = await self.hass.async_add_executor_job(self.pw.poll, "/api/site_info")
+        except Exception:  # noqa: BLE001 - pypowerwall raises plain Exception on failures
+            _LOGGER.debug("Reading the site info failed", exc_info=True)
+            return self._site_info
+        info = _parse_site_info(payload)
+        if info is not None:
+            self._site_info = info
+        return self._site_info
 
 
 def _cloud_auth_email(authpath: str) -> str | None:

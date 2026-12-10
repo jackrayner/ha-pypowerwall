@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 from conftest import DIN, make_fake_pw
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import STATE_UNKNOWN, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -21,6 +21,7 @@ from custom_components.pypowerwall.const import (
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL_CLOUD,
     DOMAIN,
+    SITE_INFO_INTERVAL,
 )
 
 CONNECT_TARGET = "custom_components.pypowerwall.coordinator.pypowerwall.Powerwall"
@@ -364,3 +365,77 @@ async def test_alert_binary_sensors_are_disabled_by_default(
     assert entity_id is not None
     assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(entity_id) is None
+
+
+async def test_site_info_sensors(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    for key in ("site_import_limit", "site_export_limit"):
+        state = _entity_state(hass, "sensor", key)
+        assert state.state == STATE_UNKNOWN
+        assert state.attributes["unit_of_measurement"] == "kW"
+        assert state.attributes["device_class"] == "power"
+    power = _entity_state(hass, "sensor", "nominal_system_power")
+    assert float(power.state) == 11.5
+    assert power.attributes["unit_of_measurement"] == "kW"
+
+    registry = er.async_get(hass)
+    for key in ("site_import_limit", "site_export_limit", "nominal_system_power"):
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_{key}")
+        assert registry.async_get(entity_id).entity_category is EntityCategory.DIAGNOSTIC
+
+
+async def test_no_site_info_sensors_without_site_info(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw(site_info=None)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    for key in ("site_import_limit", "site_export_limit", "nominal_system_power"):
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_{key}") is None
+
+
+async def test_site_info_is_read_at_most_every_interval(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    payload = {"nominal_system_power_kW": 7.0}
+    pw = make_fake_pw(site_info=payload)
+
+    with patch(CONNECT_TARGET, return_value=pw):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+
+    def site_info_reads() -> int:
+        return sum(1 for c in pw.poll.call_args_list if c.args[:1] == ("/api/site_info",))
+
+    assert site_info_reads() == 1
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_site_import_limit") is None
+
+    await coordinator.async_refresh()
+    assert site_info_reads() == 1
+
+    payload.update({"max_site_meter_power_kW": 6.3, "min_site_meter_power_kW": -1000000000})
+    coordinator._site_info_read -= SITE_INFO_INTERVAL
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert site_info_reads() == 2
+    assert float(_entity_state(hass, "sensor", "site_import_limit").state) == 6.3
+    assert _entity_state(hass, "sensor", "site_export_limit").state == STATE_UNKNOWN
+
+    pw.poll.side_effect = Exception("gateway timeout")
+    coordinator._site_info_read -= SITE_INFO_INTERVAL
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert float(_entity_state(hass, "sensor", "site_import_limit").state) == 6.3
+    assert float(_entity_state(hass, "sensor", "nominal_system_power").state) == 7.0

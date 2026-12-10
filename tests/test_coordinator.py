@@ -29,8 +29,10 @@ from custom_components.pypowerwall.const import (
 from custom_components.pypowerwall.coordinator import (
     PowerwallData,
     PowerwallDataUpdateCoordinator,
+    SiteInfo,
     _fetch_data,
     _hold_counter_jitter,
+    _parse_site_info,
     async_connect_powerwall,
     build_powerwall_kwargs,
 )
@@ -661,3 +663,54 @@ class TestHoldCounterJitter:
 
         assert coordinator.last_update_success
         assert coordinator.data.home_energy_imported == 17902.555
+
+
+NO_LIMIT = 1000000000
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        (
+            {
+                "max_site_meter_power_kW": NO_LIMIT,
+                "min_site_meter_power_kW": -NO_LIMIT,
+                "nominal_system_power_kW": 6.9989,
+            },
+            SiteInfo(None, None, True, True, 6.999),
+        ),
+        (
+            {
+                "max_site_meter_power_kW": 6.3,
+                "min_site_meter_power_kW": -6,
+                "nominal_system_power_kW": 11.5,
+            },
+            SiteInfo(6.3, 6.0, True, True, 11.5),
+        ),
+        (
+            {"max_site_meter_power_kW": 20, "min_site_meter_power_kW": 0},
+            SiteInfo(20.0, 0.0, True, True, None),
+        ),
+        (
+            {"max_site_meter_power_kW": -1, "min_site_meter_power_kW": 2},
+            SiteInfo(0.0, 0.0, True, True, None),
+        ),
+        (
+            {"max_site_meter_power_kW": None, "nominal_system_power_kW": 10.8},
+            SiteInfo(None, None, False, False, 10.8),
+        ),
+        (
+            {"max_site_meter_power_kW": True, "nominal_system_power_kW": 0},
+            None,
+        ),
+        (
+            {"max_site_meter_power_kW": float("nan"), "min_site_meter_power_kW": "6"},
+            None,
+        ),
+        ({}, None),
+        (None, None),
+        ("{}", None),
+    ],
+)
+def test_parse_site_info(payload, expected):
+    assert _parse_site_info(payload) == expected
