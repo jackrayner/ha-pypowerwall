@@ -134,7 +134,7 @@ async def test_v1r_string_sensors_discovery_updates_and_recovery(hass: HomeAssis
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
 
-    assert len(string_entries()) == 18
+    assert len(string_entries()) == 24
     for letter in "ABCDEF":
         for metric, value, unit in (
             ("power", 1200, "W"),
@@ -157,7 +157,7 @@ async def test_v1r_string_sensors_discovery_updates_and_recovery(hass: HomeAssis
     }
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert len(string_entries()) == 19
+    assert len(string_entries()) == 26
     assert original_entities.items() <= string_entries().items()
     assert _entity_state(hass, "sensor", "string_PVAC--primary_A_power").state == "0"
     for metric in ("current", "voltage"):
@@ -175,7 +175,7 @@ async def test_v1r_string_sensors_discovery_updates_and_recovery(hass: HomeAssis
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert _entity_state(hass, "sensor", "string_PVAC--primary_A_power").state == "0"
-    assert len(string_entries()) == 19
+    assert len(string_entries()) == 26
     assert original_entities.items() <= string_entries().items()
 
     assert await hass.config_entries.async_unload(entry.entry_id)
