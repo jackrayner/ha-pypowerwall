@@ -179,3 +179,93 @@ async def test_missing_source_reading_is_skipped_not_reset(hass: HomeAssistant) 
         await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert float(hass.states.get(entity_id).state) == 4.0
+
+
+def _string_vitals(power_a, power_b=500.0) -> dict:
+    return {
+        "PVAC--primary": {
+            "PVAC_PVMeasuredPower_A": power_a,
+            "PVAC_PVMeasuredPower_B": power_b,
+            "PVAC_PVMeasuredVoltage_C": 300.0,
+        }
+    }
+
+
+async def test_string_energy_sensors_added_per_powered_string_and_disabled(
+    hass: HomeAssistant,
+) -> None:
+    pw = make_fake_pw()
+    entry = await _setup_entry(hass, pw)
+    registry = er.async_get(hass)
+
+    def energy_ids():
+        return {
+            item.unique_id
+            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if item.unique_id.endswith("_energy") and "_string_" in item.unique_id
+        }
+
+    assert energy_ids() == set()
+
+    pw.vitals.return_value = _string_vitals(1000.0)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    # String C reports only a voltage, so it gets no energy sensor.
+    assert energy_ids() == {
+        f"{DIN}_string_PVAC--primary_A_energy",
+        f"{DIN}_string_PVAC--primary_B_energy",
+    }
+    for unique_id in energy_ids():
+        entity_entry = registry.async_get(registry.async_get_entity_id("sensor", DOMAIN, unique_id))
+        assert entity_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert len(energy_ids()) == 2
+
+
+async def test_string_energy_accumulates_and_ignores_negative_power(hass: HomeAssistant) -> None:
+    pw = make_fake_pw(vitals=_string_vitals(1000.0))
+    entry = await _setup_entry(hass, pw)
+
+    entity_id = _entity_id(hass, "string_PVAC--primary_A_energy")
+    await _enable_and_reload(hass, entry, pw, entity_id)
+
+    state = hass.states.get(entity_id)
+    assert float(state.state) == 0.0
+    assert state.attributes["device_class"] == "energy"
+    assert state.attributes["unit_of_measurement"] == "kWh"
+    assert state.attributes["state_class"] == "total_increasing"
+
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    with patch(UTCNOW_TARGET, return_value=t0):
+        await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    # 1000W -> 3000W over 1h: trapezoid average 2000W = 2.0 kWh.
+    pw.vitals.return_value = _string_vitals(3000.0)
+    with patch(UTCNOW_TARGET, return_value=t0 + timedelta(hours=1)):
+        await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id).state) == 2.0
+
+    # A small negative reading at dusk counts as 0W, so the total can only grow:
+    # 3000W -> 0W over 1h = 1.5 kWh, then 0W -> 0W adds nothing.
+    pw.vitals.return_value = _string_vitals(-4.0)
+    with patch(UTCNOW_TARGET, return_value=t0 + timedelta(hours=2)):
+        await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id).state) == 3.5
+
+    with patch(UTCNOW_TARGET, return_value=t0 + timedelta(hours=3)):
+        await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id).state) == 3.5
+
+    # A missing string reading is skipped, like the other estimated sensors.
+    pw.vitals.return_value = None
+    with patch(UTCNOW_TARGET, return_value=t0 + timedelta(hours=4)):
+        await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id).state) == 3.5

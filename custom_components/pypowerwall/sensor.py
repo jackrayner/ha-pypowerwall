@@ -412,6 +412,10 @@ async def async_setup_entry(
                     new_sensors.append(
                         PowerwallStringSensor(coordinator, device, string, description)
                     )
+                energy_key = (device, string, "energy")
+                if "power" in readings and energy_key not in known_string_sensors:
+                    known_string_sensors.add(energy_key)
+                    new_sensors.append(PowerwallStringEnergySensor(coordinator, device, string))
         if new_sensors:
             async_add_entities(new_sensors)
 
@@ -595,3 +599,37 @@ class PowerwallEnergyIntegrationSensor(PowerwallEntity, RestoreEntity, SensorEnt
     @property
     def native_value(self) -> float:
         return round(self._total_kwh, 3)
+
+
+def _string_power(device: str, string: str) -> Callable[[PowerwallData], float | None]:
+    """Source for one string's energy sensor: its power, never below zero."""
+
+    def read(data: PowerwallData) -> float | None:
+        power = data.strings.get(device, {}).get(string, {}).get("power")
+        if power is None:
+            return None
+        # total_increasing: any decrease would be read by HA as a meter reset.
+        return max(power, 0)
+
+    return read
+
+
+class PowerwallStringEnergySensor(PowerwallEnergyIntegrationSensor):
+    """Estimated energy (kWh) of one solar string, integrated from its power.
+
+    The gateway keeps no per-string energy counter (only the inverter-wide
+    PVAC_LifetimeEnergyPV_Total, which Powerwall 3 doesn't report), so this is
+    the only way to compare strings or roof faces over time. Disabled by
+    default like every PowerwallEnergyIntegrationSensor.
+    """
+
+    def __init__(
+        self, coordinator: PowerwallDataUpdateCoordinator, device: str, string: str
+    ) -> None:
+        super().__init__(
+            coordinator,
+            _string_power(device, string),
+            f"string_{device}_{string}_energy",
+            "string_energy",
+        )
+        self._attr_translation_placeholders = {"device": device, "string": string}
