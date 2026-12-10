@@ -332,6 +332,21 @@ ENERGY_INTEGRATION_SENSORS: tuple[tuple[str, str, Callable[[PowerwallData], floa
 )
 
 
+# Added once a poll reports a value: only Powerwall 2 over TEDAPI does today, so
+# other systems don't get a sensor stuck at unknown.
+AVAILABLE_POWER_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
+    PowerwallSensorDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda data, key=key: getattr(data, key),
+    )
+    for key in ("battery_available_charge_power", "battery_available_discharge_power")
+)
+
+
 TARIFF_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
     PowerwallSensorDescription(
         key=key,
@@ -364,6 +379,24 @@ async def async_setup_entry(
         PowerwallEnergyIntegrationSensor(coordinator, source_fn, key, translation_key)
         for key, translation_key, source_fn in ENERGY_INTEGRATION_SENSORS
     )
+
+    added_available_power: set[str] = set()
+
+    @callback
+    def _add_available_power_sensors() -> None:
+        new = [
+            description
+            for description in AVAILABLE_POWER_SENSOR_DESCRIPTIONS
+            if description.key not in added_available_power
+            and description.value_fn(coordinator.data) is not None
+        ]
+        if not new:
+            return
+        added_available_power.update(description.key for description in new)
+        async_add_entities(PowerwallSensor(coordinator, description) for description in new)
+
+    _add_available_power_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_available_power_sensors))
 
     known_temp_devices: set[str] = set()
 

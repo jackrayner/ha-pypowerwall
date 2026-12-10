@@ -150,6 +150,8 @@
       "battery_power": { "name": "Battery power" },
       "battery_import_power": { "name": "Battery import power" },
       "battery_export_power": { "name": "Battery export power" },
+      "battery_available_charge_power": { "name": "Battery available charge power" },
+      "battery_available_discharge_power": { "name": "Battery available discharge power" },
       "battery_energy_imported": { "name": "Battery energy charged" },
       "battery_energy_exported": { "name": "Battery energy discharged" },
       "grid_energy_imported": { "name": "Grid energy imported" },
