@@ -364,3 +364,46 @@ async def test_alert_binary_sensors_are_disabled_by_default(
     assert entity_id is not None
     assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(entity_id) is None
+
+
+async def test_available_power_sensors_appear_once_reported(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    pw = make_fake_pw()
+    pw.vitals.return_value = {"TEPOD--1707000-00-A--TG1": {"POD_nom_energy_remaining": 6000}}
+    with patch(CONNECT_TARGET, return_value=pw):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    keys = ("battery_available_charge_power", "battery_available_discharge_power")
+    for key in keys:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_{key}") is None
+
+    pw.vitals.return_value = {
+        "TEPOD--1092170-03-E--TG1": {
+            "POD_available_charge_power": 7000,
+            "POD_available_dischg_power": 7000,
+        },
+        "TEPOD--1092170-03-E--TG2": {
+            "POD_available_charge_power": 0,
+            "POD_available_dischg_power": 8570,
+        },
+    }
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    charge = _entity_state(hass, "sensor", "battery_available_charge_power")
+    discharge = _entity_state(hass, "sensor", "battery_available_discharge_power")
+    assert float(charge.state) == 7000
+    assert float(discharge.state) == 15570
+    for state in (charge, discharge):
+        assert state.attributes["device_class"] == "power"
+        assert state.attributes["unit_of_measurement"] == "W"
+        assert state.attributes["state_class"] == "measurement"
+
+    pw.vitals.return_value = None
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    for key in keys:
+        assert _entity_state(hass, "sensor", key).state == STATE_UNKNOWN
