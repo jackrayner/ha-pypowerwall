@@ -31,7 +31,12 @@ from homeassistant.util import dt as dt_util
 
 from . import PypowerwallConfigEntry
 from .const import CONF_CONN_TYPE, TARIFF_CONN_TYPES
-from .coordinator import FAN_SIGNALS, PowerwallData, PowerwallDataUpdateCoordinator
+from .coordinator import (
+    FAN_SIGNALS,
+    PowerwallData,
+    PowerwallDataUpdateCoordinator,
+    SiteInfo,
+)
 from .entity import PowerwallEntity
 
 
@@ -318,6 +323,60 @@ SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = (
     ),
 )
 
+
+def _site_info_value(name: str) -> Callable[[PowerwallData], float | None]:
+    def value(data: PowerwallData) -> float | None:
+        return getattr(data.site_info, name) if data.site_info is not None else None
+
+    return value
+
+
+def _site_info_reported(name: str) -> Callable[[SiteInfo], bool]:
+    return lambda info: bool(getattr(info, name))
+
+
+# Installer settings from /api/site_info, each added once a read reports it. A limit
+# sensor is unknown while the site has no limit in that direction.
+SITE_INFO_SENSORS: tuple[tuple[PowerwallSensorDescription, Callable[[SiteInfo], bool]], ...] = (
+    (
+        PowerwallSensorDescription(
+            key="site_import_limit",
+            translation_key="site_import_limit",
+            device_class=SensorDeviceClass.POWER,
+            native_unit_of_measurement=UnitOfPower.KILO_WATT,
+            suggested_display_precision=1,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=_site_info_value("import_limit"),
+        ),
+        _site_info_reported("import_limit_reported"),
+    ),
+    (
+        PowerwallSensorDescription(
+            key="site_export_limit",
+            translation_key="site_export_limit",
+            device_class=SensorDeviceClass.POWER,
+            native_unit_of_measurement=UnitOfPower.KILO_WATT,
+            suggested_display_precision=1,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=_site_info_value("export_limit"),
+        ),
+        _site_info_reported("export_limit_reported"),
+    ),
+    (
+        PowerwallSensorDescription(
+            key="nominal_system_power",
+            translation_key="nominal_system_power",
+            device_class=SensorDeviceClass.POWER,
+            native_unit_of_measurement=UnitOfPower.KILO_WATT,
+            suggested_display_precision=1,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=_site_info_value("nominal_power"),
+        ),
+        _site_info_reported("nominal_power"),
+    ),
+)
+
+
 # Client-side Riemann-sum (trapezoidal) energy estimates, one per power source_fn
 # above -- see PowerwallEnergyIntegrationSensor for why these ship disabled by
 # default. (key, translation_key, source_fn) rather than a dataclass since the
@@ -364,6 +423,26 @@ async def async_setup_entry(
         PowerwallEnergyIntegrationSensor(coordinator, source_fn, key, translation_key)
         for key, translation_key, source_fn in ENERGY_INTEGRATION_SENSORS
     )
+
+    added_site_info: set[str] = set()
+
+    @callback
+    def _add_site_info_sensors() -> None:
+        info = coordinator.data.site_info
+        if info is None:
+            return
+        new = [
+            description
+            for description, reported in SITE_INFO_SENSORS
+            if description.key not in added_site_info and reported(info)
+        ]
+        if not new:
+            return
+        added_site_info.update(description.key for description in new)
+        async_add_entities(PowerwallSensor(coordinator, description) for description in new)
+
+    _add_site_info_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_site_info_sensors))
 
     known_temp_devices: set[str] = set()
 
