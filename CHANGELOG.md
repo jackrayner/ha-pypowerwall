@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.2](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.1...0.16.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump pypowerwall from 0.25.0 to 0.27.0 ([1ea8ba5](https://github.com/jackrayner/ha-pypowerwall/commit/1ea8ba59af6b23bdabb9740ae1fd44cc4da0a1b1))
+* **deps:** sync manifest.json pypowerwall pin and doc links ([2da730d](https://github.com/jackrayner/ha-pypowerwall/commit/2da730d98e9b13fc4b9ab14c872919732e83701c))
+
 ## [0.16.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.0...0.16.1) (2026-11-29)
 
 
