@@ -318,6 +318,19 @@ SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = (
     ),
 )
 
+# Added once a system_status() read has reported it, so modes or gateways without it
+# don't get an entity that is never available. The Energy dashboard's battery "usable
+# capacity" sensor picker (Home Assistant 2026.12+) lists sensors in Wh, kWh or MWh.
+BATTERY_CAPACITY_DESCRIPTION = PowerwallSensorDescription(
+    key="battery_capacity",
+    translation_key="battery_capacity",
+    device_class=SensorDeviceClass.ENERGY_STORAGE,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=2,
+    value_fn=lambda data: data.battery_capacity,
+)
+
 # Client-side Riemann-sum (trapezoidal) energy estimates, one per power source_fn
 # above -- see PowerwallEnergyIntegrationSensor for why these ship disabled by
 # default. (key, translation_key, source_fn) rather than a dataclass since the
@@ -364,6 +377,19 @@ async def async_setup_entry(
         PowerwallEnergyIntegrationSensor(coordinator, source_fn, key, translation_key)
         for key, translation_key, source_fn in ENERGY_INTEGRATION_SENSORS
     )
+
+    capacity_added = False
+
+    @callback
+    def _add_capacity_sensor() -> None:
+        nonlocal capacity_added
+        if capacity_added or coordinator.data.battery_capacity is None:
+            return
+        capacity_added = True
+        async_add_entities([PowerwallSensor(coordinator, BATTERY_CAPACITY_DESCRIPTION)])
+
+    _add_capacity_sensor()
+    entry.async_on_unload(coordinator.async_add_listener(_add_capacity_sensor))
 
     known_temp_devices: set[str] = set()
 

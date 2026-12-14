@@ -143,6 +143,7 @@
       "battery_level": { "name": "Battery level" },
       "battery_level_app": { "name": "Battery level (Tesla app)" },
       "backup_time_remaining": { "name": "Backup time remaining" },
+      "battery_capacity": { "name": "Battery capacity" },
       "grid_power": { "name": "Grid power" },
       "grid_import_power": { "name": "Grid import power" },
       "grid_export_power": { "name": "Grid export power" },

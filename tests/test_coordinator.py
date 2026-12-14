@@ -29,6 +29,7 @@ from custom_components.pypowerwall.const import (
 from custom_components.pypowerwall.coordinator import (
     PowerwallData,
     PowerwallDataUpdateCoordinator,
+    _capacity_kwh,
     _fetch_data,
     _hold_counter_jitter,
     async_connect_powerwall,
@@ -661,3 +662,20 @@ class TestHoldCounterJitter:
 
         assert coordinator.last_update_success
         assert coordinator.data.home_energy_imported == 17902.555
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ({"nominal_full_pack_energy": 13500}, 13.5),
+        ({"nominal_full_pack_energy": 27012.4}, 27.012),
+        ({"nominal_full_pack_energy": None}, None),
+        ({"nominal_full_pack_energy": 0}, None),
+        ({"nominal_full_pack_energy": True}, None),
+        ({"nominal_full_pack_energy": "13500"}, None),
+        ({}, None),
+        (None, None),
+    ],
+)
+def test_capacity_kwh(status, expected):
+    assert _capacity_kwh(status) == expected

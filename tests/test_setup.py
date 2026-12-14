@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.pypowerwall.const import (
+    BATTERY_CAPACITY_INTERVAL,
     CONF_AUTHPATH,
     CONF_CONN_TYPE,
     CONF_GW_PWD,
@@ -364,3 +365,60 @@ async def test_alert_binary_sensors_are_disabled_by_default(
     assert entity_id is not None
     assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(entity_id) is None
+
+
+async def test_battery_capacity_sensor(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    capacity = _entity_state(hass, "sensor", "battery_capacity")
+    assert float(capacity.state) == 13.5
+    assert capacity.attributes["unit_of_measurement"] == "kWh"
+    assert capacity.attributes["device_class"] == "energy_storage"
+    assert capacity.attributes["state_class"] == "measurement"
+
+
+async def test_no_battery_capacity_sensor_without_a_capacity(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    with patch(CONNECT_TARGET, return_value=make_fake_pw(system_status=None)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_battery_capacity") is None
+
+
+async def test_battery_capacity_is_read_at_most_every_interval(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    pw = make_fake_pw()
+
+    with patch(CONNECT_TARGET, return_value=pw):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert pw.system_status.call_count == 1
+
+    await coordinator.async_refresh()
+    assert pw.system_status.call_count == 1
+
+    pw.system_status.return_value = {"nominal_full_pack_energy": 13200}
+    coordinator._battery_capacity_read -= BATTERY_CAPACITY_INTERVAL
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert pw.system_status.call_count == 2
+    assert float(_entity_state(hass, "sensor", "battery_capacity").state) == 13.2
+
+    pw.system_status.side_effect = Exception("gateway timeout")
+    coordinator._battery_capacity_read -= BATTERY_CAPACITY_INTERVAL
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert pw.system_status.call_count == 3
+    assert coordinator.last_update_success
+    assert float(_entity_state(hass, "sensor", "battery_capacity").state) == 13.2

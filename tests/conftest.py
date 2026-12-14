@@ -68,6 +68,10 @@ def make_fake_pw(**overrides) -> MagicMock:
     pw.temps.return_value = overrides.get("temps", {"TETHC--1": 25.0})
     pw.vitals.return_value = overrides.get("vitals")
     pw.alerts.return_value = overrides.get("alerts", [])
+    pw.system_status.return_value = overrides.get(
+        "system_status",
+        {"nominal_full_pack_energy": 13500, "nominal_energy_remaining": 6075},
+    )
     pw.get_grid_charging.return_value = overrides.get("grid_charging", True)
     pw.get_grid_export.return_value = overrides.get("grid_export", "battery_ok")
     pw.schedule_max_backup.return_value = {"result": "ok"}
