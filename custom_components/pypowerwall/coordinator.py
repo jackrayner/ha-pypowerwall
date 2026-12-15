@@ -20,8 +20,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 import pypowerwall
 
+from .cloud_energy import CloudEnergyError, fetch_lifetime_energy
 from .const import (
     AUTH_CACHE_FILENAMES,
+    CLOUD_CONN_TYPES,
+    CLOUD_ENERGY_REFRESH_INTERVAL,
+    CLOUD_ENERGY_RETRY_INTERVAL,
+    CLOUD_ENERGY_TIMEOUT,
     CLOUD_RECONNECT_INTERVAL,
     CONF_AUTHPATH,
     CONF_CONN_TYPE,
@@ -273,6 +278,8 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         self.pw = pw
         self.conn_type = entry.data[CONF_CONN_TYPE]
         self._last_reconnect = time.monotonic()
+        self._cloud_energy: dict[str, float] = {}
+        self._next_cloud_energy = 0.0
 
     async def _async_update_data(self) -> PowerwallData:
         try:
@@ -322,8 +329,32 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
             raise UpdateFailed(f"Error communicating with Powerwall: {exc}") from exc
         if data.din is None:
             raise UpdateFailed("Powerwall did not return a status payload")
+        if self.conn_type in CLOUD_CONN_TYPES:
+            await self._async_apply_cloud_energy(data)
         _hold_counter_jitter(self.data, data)
         return data
+
+    async def _async_apply_cloud_energy(self, data: PowerwallData) -> None:
+        """Fill the lifetime counters from Tesla's energy history, refreshed hourly.
+
+        A failed refresh keeps the last totals and never fails the poll. A counter only
+        moves forward: Home Assistant reads a drop in a total_increasing sensor as a
+        meter reset and would count the whole lifetime again.
+        """
+        if time.monotonic() >= self._next_cloud_energy:
+            try:
+                totals = await self.hass.async_add_executor_job(
+                    fetch_lifetime_energy, self.pw, CLOUD_ENERGY_TIMEOUT
+                )
+            except CloudEnergyError as exc:
+                _LOGGER.warning("Could not read lifetime energy from Tesla: %s", exc)
+                self._next_cloud_energy = time.monotonic() + CLOUD_ENERGY_RETRY_INTERVAL
+            else:
+                for name, value in totals.items():
+                    self._cloud_energy[name] = max(value, self._cloud_energy.get(name, value))
+                self._next_cloud_energy = time.monotonic() + CLOUD_ENERGY_REFRESH_INTERVAL
+        for name, value in self._cloud_energy.items():
+            setattr(data, name, value)
 
 
 def _cloud_auth_email(authpath: str) -> str | None:
