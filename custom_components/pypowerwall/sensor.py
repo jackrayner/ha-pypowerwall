@@ -378,20 +378,16 @@ async def async_setup_entry(
     _add_new_temp_sensors()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_temp_sensors))
 
-    known_diagnostic_temperatures: set[tuple[str, str]] = set()
+    known_diagnostic_temperatures: set[str] = set()
 
     @callback
     def _add_new_diagnostic_temperatures() -> None:
-        new_sensors = {
-            (device, metric)
-            for device, readings in coordinator.data.diagnostic_temperatures.items()
-            for metric in readings
-        } - known_diagnostic_temperatures
+        new_sensors = set(coordinator.data.diagnostic_temperatures) - known_diagnostic_temperatures
         known_diagnostic_temperatures.update(new_sensors)
         if new_sensors:
             async_add_entities(
-                PowerwallDiagnosticTemperatureSensor(coordinator, device, metric)
-                for device, metric in new_sensors
+                PowerwallDiagnosticTemperatureSensor(coordinator, device)
+                for device in new_sensors
             )
 
     _add_new_diagnostic_temperatures()
@@ -487,25 +483,24 @@ class PowerwallTempSensor(PowerwallEntity, SensorEntity):
 class PowerwallDiagnosticTemperatureSensor(PowerwallEntity, SensorEntity):
     """An inverter diagnostic temperature sensor."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "inverter_heatsink_temperature"
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(
-        self, coordinator: PowerwallDataUpdateCoordinator, device: str, metric: str
+        self, coordinator: PowerwallDataUpdateCoordinator, device: str
     ) -> None:
         super().__init__(coordinator)
         self._device = device
-        self._metric = metric
-        self._attr_unique_id = f"{self._din}_{metric}_{device}"
-        self._attr_translation_key = f"inverter_{metric}_temperature"
+        self._attr_unique_id = f"{self._din}_heatsink_{device}"
         self._attr_translation_placeholders = {"device": device}
 
     @property
     def native_value(self):
-        return self.coordinator.data.diagnostic_temperatures.get(self._device, {}).get(
-            self._metric
-        )
+        return self.coordinator.data.diagnostic_temperatures.get(self._device)
 
     @property
     def available(self) -> bool:

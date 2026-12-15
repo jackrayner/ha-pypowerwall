@@ -171,7 +171,7 @@
       "tariff_code": { "name": "Tariff code" },
       "tariff_currency": { "name": "Tariff currency" },
       "inverter_heatsink_temperature": {
-        "name": "Inverter heatsink temperature {device}"
+        "name": "{device} heatsink temperature"
       },
       "battery_temp": { "name": "{device} temperature" },
       "string_power": { "name": "{device} string {string} power" },

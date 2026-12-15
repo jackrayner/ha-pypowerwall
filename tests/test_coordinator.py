@@ -103,8 +103,8 @@ class TestFetchData:
         )
         data = _fetch_data(pw, CONN_TYPE_TEDAPI_V1R)
         assert data.diagnostic_temperatures == {
-            "TEPINV--pw2": {"heatsink": 58.9},
-            "TEPINV--zero": {"heatsink": 0},
+            "TEPINV--pw2": 58.9,
+            "TEPINV--zero": 0,
         }
         assert data.fans["TEPINV--pw3"]["PCH_FanSpeed_A"] == 1200
         pw.vitals.assert_called_once()
