@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Arian cyfred y tariff" },
       "battery_temp": { "name": "Tymheredd {device}" },
       "fan_speed": { "name": "Cyflymder ffan {fan} {device}" },
-      "fan_duty": { "name": "Cylchred ddyletswydd ffan {fan} {device}" }
+      "fan_duty": { "name": "Cylchred ddyletswydd ffan {fan} {device}" },
+      "grid_export": {
+        "name": "Allforio grid",
+        "state": {
+          "battery_ok": "Solar a batri",
+          "pv_only": "Solar yn unig",
+          "never": "Byth"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Wedi cysylltu â'r grid" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batri ar y terfyn wrth gefn" },
       "solar_charge_only_limited": { "name": "Gwefru solar yn unig wedi'i gyfyngu" },
       "backfeed_limited": { "name": "Porthiant gwrthol wedi'i gyfyngu" },
-      "site_min_power_limited": { "name": "Pŵer lleiaf y safle wedi'i gyfyngu" }
+      "site_min_power_limited": { "name": "Pŵer lleiaf y safle wedi'i gyfyngu" },
+      "grid_charging": { "name": "Gwefru o'r grid" }
     },
     "number": {
       "battery_reserve": { "name": "Cronfa wrth gefn y batri" }

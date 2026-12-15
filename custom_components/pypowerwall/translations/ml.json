@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "താരിഫ് കറൻസി" },
       "battery_temp": { "name": "{device} താപനില" },
       "fan_speed": { "name": "{device} ഫാൻ {fan} വേഗത" },
-      "fan_duty": { "name": "{device} ഫാൻ {fan} ഡ്യൂട്ടി" }
+      "fan_duty": { "name": "{device} ഫാൻ {fan} ഡ്യൂട്ടി" },
+      "grid_export": {
+        "name": "ഗ്രിഡ് എക്സ്പോർട്ട്",
+        "state": {
+          "battery_ok": "സോളാറും ബാറ്ററിയും",
+          "pv_only": "സോളാർ മാത്രം",
+          "never": "ഒരിക്കലും വേണ്ട"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "ഗ്രിഡ് ബന്ധിപ്പിച്ചു" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "ബാറ്ററി റിസർവ് പരിധിയിൽ" },
       "solar_charge_only_limited": { "name": "സോളാർ ചാർജ് മാത്രം പരിമിതപ്പെടുത്തി" },
       "backfeed_limited": { "name": "ബാക്ക്ഫീഡ് പരിമിതപ്പെടുത്തി" },
-      "site_min_power_limited": { "name": "സൈറ്റിന്റെ ഏറ്റവും കുറഞ്ഞ പവർ പരിമിതപ്പെടുത്തി" }
+      "site_min_power_limited": { "name": "സൈറ്റിന്റെ ഏറ്റവും കുറഞ്ഞ പവർ പരിമിതപ്പെടുത്തി" },
+      "grid_charging": { "name": "ഗ്രിഡ് ചാർജിംഗ്" }
     },
     "number": {
       "battery_reserve": { "name": "ബാറ്ററി റിസർവ്" }

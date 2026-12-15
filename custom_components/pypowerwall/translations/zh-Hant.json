@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "電價方案貨幣" },
       "battery_temp": { "name": "{device} 溫度" },
       "fan_speed": { "name": "{device} 風扇 {fan} 轉速" },
-      "fan_duty": { "name": "{device} 風扇 {fan} 工作週期" }
+      "fan_duty": { "name": "{device} 風扇 {fan} 工作週期" },
+      "grid_export": {
+        "name": "電網輸出",
+        "state": {
+          "battery_ok": "太陽能與電池",
+          "pv_only": "僅太陽能",
+          "never": "從不"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "電網連接" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "電池處於備用電量限制" },
       "solar_charge_only_limited": { "name": "僅太陽能充電受限" },
       "backfeed_limited": { "name": "回饋電網受限" },
-      "site_min_power_limited": { "name": "站點最低功率受限" }
+      "site_min_power_limited": { "name": "站點最低功率受限" },
+      "grid_charging": { "name": "電網充電" }
     },
     "number": {
       "battery_reserve": { "name": "電池保留電量" }

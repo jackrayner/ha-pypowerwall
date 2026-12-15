@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Devise du tarif" },
       "battery_temp": { "name": "Température {device}" },
       "fan_speed": { "name": "Vitesse du ventilateur {fan} {device}" },
-      "fan_duty": { "name": "Rapport cyclique du ventilateur {fan} {device}" }
+      "fan_duty": { "name": "Rapport cyclique du ventilateur {fan} {device}" },
+      "grid_export": {
+        "name": "Exportation réseau",
+        "state": {
+          "battery_ok": "Solaire et batterie",
+          "pv_only": "Solaire uniquement",
+          "never": "Jamais"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Connecté au réseau" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batterie à la limite de réserve" },
       "solar_charge_only_limited": { "name": "Charge solaire uniquement limitée" },
       "backfeed_limited": { "name": "Réinjection limitée" },
-      "site_min_power_limited": { "name": "Puissance minimale du site limitée" }
+      "site_min_power_limited": { "name": "Puissance minimale du site limitée" },
+      "grid_charging": { "name": "Charge depuis le réseau" }
     },
     "number": {
       "battery_reserve": { "name": "Réserve de batterie" }

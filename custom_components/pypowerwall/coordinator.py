@@ -36,7 +36,7 @@ from .const import (
     CONN_TYPE_TEDAPI,
     CONN_TYPE_TEDAPI_V1R,
     DOMAIN,
-    GRID_CONTROL_CONN_TYPES,
+    GRID_SETTINGS_CONN_TYPES,
     POWERWALL_REQUEST_TIMEOUT,
     TARIFF_CONN_TYPES,
 )
@@ -237,10 +237,9 @@ def _fetch_data(pw: pypowerwall.Powerwall, conn_type: str | None = None) -> Powe
         strings=_extract_strings(vitals),
         alerts=sorted(pw.alerts() or []),
     )
-    # get_grid_charging()/get_grid_export() need Cloud, FleetAPI or TEDAPI v1r; other
-    # backends log an error and return None on every poll, so only call them when
-    # the entry is actually in one of those modes (see GRID_CONTROL_CONN_TYPES).
-    if conn_type in GRID_CONTROL_CONN_TYPES:
+    # Local and hybrid log an error and return None for these on every poll, so only
+    # call them in a mode that can read them (see GRID_SETTINGS_CONN_TYPES).
+    if conn_type in GRID_SETTINGS_CONN_TYPES:
         data.grid_charging = pw.get_grid_charging()
         data.grid_export = pw.get_grid_export()
     if conn_type in TARIFF_CONN_TYPES:

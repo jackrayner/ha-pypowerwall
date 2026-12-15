@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarifaren moneta" },
       "battery_temp": { "name": "{device} tenperatura" },
       "fan_speed": { "name": "{device} haizagailua {fan} abiadura" },
-      "fan_duty": { "name": "{device} haizagailua {fan} lan-zikloa" }
+      "fan_duty": { "name": "{device} haizagailua {fan} lan-zikloa" },
+      "grid_export": {
+        "name": "Sarera esportatzea",
+        "state": {
+          "battery_ok": "Eguzkia eta bateria",
+          "pv_only": "Eguzkia bakarrik",
+          "never": "Inoiz ez"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Sarera konektatuta" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Bateria erreserba-mugan" },
       "solar_charge_only_limited": { "name": "Eguzki-karga soilik mugatuta" },
       "backfeed_limited": { "name": "Atzera-elikadura mugatuta" },
-      "site_min_power_limited": { "name": "Instalazioaren gutxieneko potentzia mugatuta" }
+      "site_min_power_limited": { "name": "Instalazioaren gutxieneko potentzia mugatuta" },
+      "grid_charging": { "name": "Sareko karga" }
     },
     "number": {
       "battery_reserve": { "name": "Bateria-erreserba" }

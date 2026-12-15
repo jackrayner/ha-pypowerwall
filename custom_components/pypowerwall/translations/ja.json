@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "料金プランの通貨" },
       "battery_temp": { "name": "{device}の温度" },
       "fan_speed": { "name": "{device}のファン{fan}の速度" },
-      "fan_duty": { "name": "{device}のファン{fan}のデューティ比" }
+      "fan_duty": { "name": "{device}のファン{fan}のデューティ比" },
+      "grid_export": {
+        "name": "系統への売電",
+        "state": {
+          "battery_ok": "太陽光とバッテリー",
+          "pv_only": "太陽光のみ",
+          "never": "なし"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "系統接続" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "バッテリーが予備残量の下限" },
       "solar_charge_only_limited": { "name": "太陽光のみの充電を制限中" },
       "backfeed_limited": { "name": "逆潮流を制限中" },
-      "site_min_power_limited": { "name": "サイトの最小電力を制限中" }
+      "site_min_power_limited": { "name": "サイトの最小電力を制限中" },
+      "grid_charging": { "name": "系統からの充電" }
     },
     "number": {
       "battery_reserve": { "name": "バッテリー予備率" }
