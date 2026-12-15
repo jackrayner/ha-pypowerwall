@@ -114,7 +114,7 @@ To add the battery to Home Assistant's Energy dashboard, go to Settings → Dash
 
 **⚠️ "Disconnect from grid" physically opens the Powerwall's grid contactor.** Pressing it islands the home from the utility grid: solar keeps producing and the battery serves home load, but there's a real-world ~30 second solar production dropout while the contactor switches over, and the home stays off-grid until "Reconnect to grid" is pressed (or the gateway is otherwise commanded to reconnect). Because a button press is irreversible-in-the-moment and affects the physical grid connection, this entity ships **disabled** — it will not appear as an active entity until you explicitly enable it via its entity settings (Settings → Devices & Services → Entities → find it → enable). Note that as of pypowerwall 0.16.1 this method isn't yet implemented by any backend (local/TEDAPI/hybrid/cloud/FleetAPI) and currently no-ops with a logged error regardless of connection mode; the entity is included as forward-compatible surface for whenever a backend adds support, and is intentionally not gated by connection type since none is currently known to work.
 
-The following write actions are exposed as [Home Assistant actions/services](https://www.home-assistant.io/docs/scripts/service-calls/) rather than entities, since they're momentary rather than persistent state, and only available in **TEDAPI v1r LAN mode** (see pypowerwall's [backup events docs](https://github.com/jasonacox/pypowerwall/blob/v0.28.2/API.md#backup-events-v1r-mode-only) and [battery dispatch docs](https://github.com/jasonacox/pypowerwall/blob/v0.28.2/API.md#timed-battery-dispatch-v1r-mode-only)). With one loaded v1r entry they act on it; with several, every action needs `config_entry_id` to pick the gateway, and an entry of another connection type is rejected:
+The following write actions are exposed as [Home Assistant actions/services](https://www.home-assistant.io/docs/scripts/service-calls/) rather than entities, since they're momentary rather than persistent state, and only available in **TEDAPI v1r LAN mode** (see pypowerwall's [backup events docs](https://github.com/jasonacox/pypowerwall/blob/v0.28.2/API.md#backup-events-v1r-mode-only), [battery dispatch docs](https://github.com/jasonacox/pypowerwall/blob/v0.28.2/API.md#timed-battery-dispatch-v1r-mode-only) and [authorized clients docs](https://github.com/jasonacox/pypowerwall/blob/v0.28.2/API.md#authorized-clients)). With one loaded v1r entry they act on it; with several, every action needs `config_entry_id` to pick the gateway, and an entry of another connection type is rejected:
 
 | Service | Fields | Notes |
 | --- | --- | --- |
@@ -122,6 +122,8 @@ The following write actions are exposed as [Home Assistant actions/services](htt
 | `pypowerwall.cancel_max_backup` | `config_entry_id` (optional with one loaded v1r entry) | Cancels the current manual backup event. |
 | `pypowerwall.dispatch_battery_power` | `power_watts`, `duration_seconds` (both required); `config_entry_id` (optional with one loaded v1r entry) | Requests −50000 to 50000 W for 1–86400 whole seconds. Positive watts discharge, negative watts charge, and zero requests idle battery power. A new dispatch replaces the power and timer. |
 | `pypowerwall.resume_battery_operation` | `config_entry_id` (optional with one loaded v1r entry) | Releases a dispatch early and resumes the configured operating mode; also succeeds when no dispatch is active. Does not cancel a manual max-backup event. |
+| `pypowerwall.list_authorized_clients` | `details` (optional, default `false`); `config_entry_id` (optional with one loaded v1r entry) | Returns the keys paired with the gateway (Tesla app, vehicles, v1r clients such as this integration) as response data: each key's fingerprint, type, roles, state (for example `VERIFIED` or `PENDING_VERIFICATION`), when it was added, and `current_key: true` for the key this integration connects with. `details: true` adds descriptions, identifiers and base64 public keys. Read-only; it must be called with `response_variable` (or from Developer tools → Actions). |
+| `pypowerwall.remove_authorized_client` | `public_key` (required); `config_entry_id` (optional with one loaded v1r entry) | Removes one paired key, for example a stale one stuck in `PENDING_VERIFICATION`. Takes a fingerprint prefix of at least 8 characters, or the key as listed or in PEM. Nothing is removed unless it matches exactly one key, and the key this integration connects with is always refused. |
 
 **Battery dispatch: use at your own risk.** This undocumented Tesla command overrides backup reserve and grid export settings while running: discharge can drain below the reserve or export even when export is disabled. Charging can draw from the grid and may ignore the grid-charging setting; outage behavior is untested. These are upstream-documented risks, and the integration does not enforce those limits. The gateway resumes its configured mode at expiry; prefer short durations and renew only as needed. No dispatch is automatically restored after a Home Assistant restart.
 
@@ -142,6 +144,22 @@ To release it before the duration ends:
 ```yaml
 action: pypowerwall.resume_battery_operation
 data: {}
+```
+
+**Removing a key can't be undone from Home Assistant.** The removed client can no longer send the gateway signed commands; pairing it again needs registration and verification (for a Powerwall 3, toggling its On/Off switch). Removing the Tesla app's or a vehicle's key affects those clients, so check the list first. Key descriptions returned with `details: true` are often a person's or device's name; they are only returned to the caller, never stored in entity state.
+
+Example: list the paired keys, then remove a stale one by fingerprint prefix:
+
+```yaml
+action: pypowerwall.list_authorized_clients
+data: {}
+response_variable: clients
+```
+
+```yaml
+action: pypowerwall.remove_authorized_client
+data:
+  public_key: 9f8e7d6c
 ```
 
 ### Automation examples
