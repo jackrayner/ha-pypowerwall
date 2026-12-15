@@ -77,6 +77,14 @@ MANUFACTURER = "Tesla"
 # Passed to every connection type in coordinator.build_powerwall_kwargs().
 POWERWALL_REQUEST_TIMEOUT = 10
 
+# Cloud/FleetAPI meter aggregates carry no lifetime energy counters (pypowerwall fills
+# them with 0), so those modes read them from Tesla's lifetime energy history instead:
+# a large, slow request against a rate-limited API, so it gets its own timeout
+# (seconds) and is refreshed at most this often, sooner after a failure.
+CLOUD_ENERGY_REFRESH_INTERVAL = 3600
+CLOUD_ENERGY_RETRY_INTERVAL = 300
+CLOUD_ENERGY_TIMEOUT = 15
+
 # A Cloud client only reads .pypowerwall.auth when it connects, so after a failed poll
 # the coordinator rebuilds it from the file, at most this often (seconds), to pick up
 # tokens rotated by another client on the same file or a re-run of pypowerwall setup.
