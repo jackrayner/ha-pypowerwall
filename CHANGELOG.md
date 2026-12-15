@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.18.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.17.0...0.18.0) (2026-12-15)
+
+
+### Features
+
+* add services to list and remove the gateway's authorized clients ([#142](https://github.com/jackrayner/ha-pypowerwall/issues/142)) ([761680d](https://github.com/jackrayner/ha-pypowerwall/commit/761680d5e87fa11ccaeb15941a4c705d3ab81cb8))
+* show grid charging and grid export read-only in TEDAPI mode ([#143](https://github.com/jackrayner/ha-pypowerwall/issues/143)) ([ca51d4e](https://github.com/jackrayner/ha-pypowerwall/commit/ca51d4e78d5429395371529ebac1127871927d76))
+
+
+### Bug Fixes
+
+* bump pypowerwall to 0.28.2 ([72d5ccb](https://github.com/jackrayner/ha-pypowerwall/commit/72d5ccb38b0ae79015111ebb532ced1df5084cdf))
+* bump pypowerwall to 0.28.2 ([96e920f](https://github.com/jackrayner/ha-pypowerwall/commit/96e920fed2304c241cb6c03a17f8cfc1fe2ba5ed))
+
+## [0.17.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.2...0.17.0) (2026-12-15)
+
+
+### Features
+
+* add battery available charge and discharge power sensors ([31e5e4d](https://github.com/jackrayner/ha-pypowerwall/commit/31e5e4d2d138743c3964596241f544656967a0a8))
+
+## [0.16.2](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.1...0.16.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump pypowerwall from 0.25.0 to 0.27.0 ([1ea8ba5](https://github.com/jackrayner/ha-pypowerwall/commit/1ea8ba59af6b23bdabb9740ae1fd44cc4da0a1b1))
+* **deps:** sync manifest.json pypowerwall pin and doc links ([2da730d](https://github.com/jackrayner/ha-pypowerwall/commit/2da730d98e9b13fc4b9ab14c872919732e83701c))
+
 ## [0.16.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.0...0.16.1) (2026-11-29)
 
 

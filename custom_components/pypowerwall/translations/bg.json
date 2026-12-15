@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Валута на тарифата" },
       "battery_temp": { "name": "Температура на {device}" },
       "fan_speed": { "name": "Скорост на вентилатор {fan} на {device}" },
-      "fan_duty": { "name": "Запълване на вентилатор {fan} на {device}" }
+      "fan_duty": { "name": "Запълване на вентилатор {fan} на {device}" },
+      "grid_export": {
+        "name": "Износ към мрежата",
+        "state": {
+          "battery_ok": "Соларна енергия и батерия",
+          "pv_only": "Само соларна енергия",
+          "never": "Никога"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Свързан към мрежата" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Батерията е на резервния лимит" },
       "solar_charge_only_limited": { "name": "Ограничено зареждане само от слънцето" },
       "backfeed_limited": { "name": "Обратното захранване е ограничено" },
-      "site_min_power_limited": { "name": "Минималната мощност на обекта е ограничена" }
+      "site_min_power_limited": { "name": "Минималната мощност на обекта е ограничена" },
+      "grid_charging": { "name": "Зареждане от мрежата" }
     },
     "number": {
       "battery_reserve": { "name": "Резерв на батерията" }

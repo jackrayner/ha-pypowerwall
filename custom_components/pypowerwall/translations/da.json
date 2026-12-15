@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarifvaluta" },
       "battery_temp": { "name": "{device} temperatur" },
       "fan_speed": { "name": "{device} blæser {fan} hastighed" },
-      "fan_duty": { "name": "{device} blæser {fan} driftscyklus" }
+      "fan_duty": { "name": "{device} blæser {fan} driftscyklus" },
+      "grid_export": {
+        "name": "Neteksport",
+        "state": {
+          "battery_ok": "Solceller og batteri",
+          "pv_only": "Kun solceller",
+          "never": "Aldrig"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Tilsluttet nettet" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batteri ved reservegrænse" },
       "solar_charge_only_limited": { "name": "Kun solopladning begrænset" },
       "backfeed_limited": { "name": "Tilbageføring begrænset" },
-      "site_min_power_limited": { "name": "Anlæggets minimumseffekt begrænset" }
+      "site_min_power_limited": { "name": "Anlæggets minimumseffekt begrænset" },
+      "grid_charging": { "name": "Opladning fra nettet" }
     },
     "number": {
       "battery_reserve": { "name": "Batterireserve" }

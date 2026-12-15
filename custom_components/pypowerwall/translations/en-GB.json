@@ -1,7 +1,18 @@
 {
+  "exceptions": {
+    "authorized_clients_failed": {
+      "message": "The gateway did not return its authorised clients. Check the pypowerwall logs for connection or gateway rejection details."
+    }
+  },
   "services": {
     "schedule_max_backup": {
       "description": "Starts a manual backup event (storm watch / max backup mode), maximising the battery reserve for a fixed duration. Requires TEDAPI v1r LAN mode."
+    },
+    "list_authorized_clients": {
+      "name": "List authorised clients"
+    },
+    "remove_authorized_client": {
+      "name": "Remove authorised client"
     }
   }
 }

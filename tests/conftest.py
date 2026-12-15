@@ -78,5 +78,13 @@ def make_fake_pw(**overrides) -> MagicMock:
     }
     pw.resume_battery_operation.return_value = {"resume_battery_operation": True}
     pw.go_off_grid.return_value = {"result": "ok"}
+    pw.authorized_clients.return_value = {
+        "clients": [
+            {"fingerprint": "1a2b3c4d5e6f", "state": "VERIFIED", "current_key": True},
+            {"fingerprint": "9f8e7d6c5b4a", "state": "PENDING_VERIFICATION", "current_key": False},
+        ],
+        "enable_line_switch_off": False,
+    }
+    pw.remove_authorized_client.return_value = True
     pw.reconnect_grid.return_value = {"result": "ok"}
     return pw

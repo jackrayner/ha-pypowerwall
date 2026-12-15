@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "电价方案货币" },
       "battery_temp": { "name": "{device}温度" },
       "fan_speed": { "name": "{device}风扇{fan}转速" },
-      "fan_duty": { "name": "{device}风扇{fan}占空比" }
+      "fan_duty": { "name": "{device}风扇{fan}占空比" },
+      "grid_export": {
+        "name": "电网输出",
+        "state": {
+          "battery_ok": "太阳能与电池",
+          "pv_only": "仅太阳能",
+          "never": "从不"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "电网已连接" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "电池处于备用电量限值" },
       "solar_charge_only_limited": { "name": "仅太阳能充电受限" },
       "backfeed_limited": { "name": "回馈电网受限" },
-      "site_min_power_limited": { "name": "站点最低功率受限" }
+      "site_min_power_limited": { "name": "站点最低功率受限" },
+      "grid_charging": { "name": "电网充电" }
     },
     "number": {
       "battery_reserve": { "name": "电池保留电量" }

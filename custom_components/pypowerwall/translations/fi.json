@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Hinnaston valuutta" },
       "battery_temp": { "name": "{device} lämpötila" },
       "fan_speed": { "name": "{device} tuuletin {fan} nopeus" },
-      "fan_duty": { "name": "{device} tuuletin {fan} käyttösuhde" }
+      "fan_duty": { "name": "{device} tuuletin {fan} käyttösuhde" },
+      "grid_export": {
+        "name": "Sähköverkkoon syöttö",
+        "state": {
+          "battery_ok": "Aurinko ja akku",
+          "pv_only": "Vain aurinko",
+          "never": "Ei koskaan"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Yhdistetty sähköverkkoon" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Akku varausrajalla" },
       "solar_charge_only_limited": { "name": "Vain aurinkolataus rajoitettu" },
       "backfeed_limited": { "name": "Verkkoon syöttö rajoitettu" },
-      "site_min_power_limited": { "name": "Kohteen vähimmäisteho rajoitettu" }
+      "site_min_power_limited": { "name": "Kohteen vähimmäisteho rajoitettu" },
+      "grid_charging": { "name": "Lataus sähköverkosta" }
     },
     "number": {
       "battery_reserve": { "name": "Akun varaus" }

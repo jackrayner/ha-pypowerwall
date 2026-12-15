@@ -30,7 +30,12 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from . import PypowerwallConfigEntry
-from .const import CONF_CONN_TYPE, TARIFF_CONN_TYPES
+from .const import (
+    CONF_CONN_TYPE,
+    GRID_EXPORT_MODES,
+    GRID_SETTINGS_READ_ONLY_CONN_TYPES,
+    TARIFF_CONN_TYPES,
+)
 from .coordinator import FAN_SIGNALS, PowerwallData, PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
@@ -332,6 +337,21 @@ ENERGY_INTEGRATION_SENSORS: tuple[tuple[str, str, Callable[[PowerwallData], floa
 )
 
 
+# Added once a poll reports a value: only Powerwall 2 over TEDAPI does today, so
+# other systems don't get a sensor stuck at unknown.
+AVAILABLE_POWER_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
+    PowerwallSensorDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda data, key=key: getattr(data, key),
+    )
+    for key in ("battery_available_charge_power", "battery_available_discharge_power")
+)
+
+
 TARIFF_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
     PowerwallSensorDescription(
         key=key,
@@ -340,6 +360,16 @@ TARIFF_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
         value_fn=lambda data, key=key: getattr(data, key),
     )
     for key in ("tariff_name", "tariff_utility", "tariff_code", "tariff_currency")
+)
+
+# Read-only grid export setting, for modes that can read but not write it (see
+# GRID_SETTINGS_READ_ONLY_CONN_TYPES); writable modes get select.py's select.
+GRID_EXPORT_SENSOR_DESCRIPTION = PowerwallSensorDescription(
+    key="grid_export",
+    translation_key="grid_export",
+    device_class=SensorDeviceClass.ENUM,
+    options=GRID_EXPORT_MODES,
+    value_fn=lambda data: data.grid_export,
 )
 
 
@@ -355,6 +385,9 @@ async def async_setup_entry(
         PowerwallSensor(coordinator, description) for description in SENSOR_DESCRIPTIONS
     )
 
+    if entry.data[CONF_CONN_TYPE] in GRID_SETTINGS_READ_ONLY_CONN_TYPES:
+        async_add_entities([PowerwallSensor(coordinator, GRID_EXPORT_SENSOR_DESCRIPTION)])
+
     if entry.data[CONF_CONN_TYPE] in TARIFF_CONN_TYPES:
         async_add_entities(
             PowerwallSensor(coordinator, description) for description in TARIFF_SENSOR_DESCRIPTIONS
@@ -364,6 +397,24 @@ async def async_setup_entry(
         PowerwallEnergyIntegrationSensor(coordinator, source_fn, key, translation_key)
         for key, translation_key, source_fn in ENERGY_INTEGRATION_SENSORS
     )
+
+    added_available_power: set[str] = set()
+
+    @callback
+    def _add_available_power_sensors() -> None:
+        new = [
+            description
+            for description in AVAILABLE_POWER_SENSOR_DESCRIPTIONS
+            if description.key not in added_available_power
+            and description.value_fn(coordinator.data) is not None
+        ]
+        if not new:
+            return
+        added_available_power.update(description.key for description in new)
+        async_add_entities(PowerwallSensor(coordinator, description) for description in new)
+
+    _add_available_power_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_available_power_sensors))
 
     known_temp_devices: set[str] = set()
 
@@ -382,7 +433,9 @@ async def async_setup_entry(
 
     @callback
     def _add_new_diagnostic_temperatures() -> None:
-        new_sensors = set(coordinator.data.diagnostic_temperatures) - known_diagnostic_temperatures
+        new_sensors = (
+            set(coordinator.data.diagnostic_temperatures) - known_diagnostic_temperatures
+        )
         known_diagnostic_temperatures.update(new_sensors)
         if new_sensors:
             async_add_entities(
@@ -490,9 +543,7 @@ class PowerwallDiagnosticTemperatureSensor(PowerwallEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(
-        self, coordinator: PowerwallDataUpdateCoordinator, device: str
-    ) -> None:
+    def __init__(self, coordinator: PowerwallDataUpdateCoordinator, device: str) -> None:
         super().__init__(coordinator)
         self._device = device
         self._attr_unique_id = f"{self._din}_heatsink_{device}"

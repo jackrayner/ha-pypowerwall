@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PypowerwallConfigEntry
+from .const import CONF_CONN_TYPE, GRID_SETTINGS_READ_ONLY_CONN_TYPES
 from .coordinator import PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
@@ -76,15 +77,16 @@ async def async_setup_entry(
 ) -> None:
     """Set up pypowerwall binary sensors from a config entry."""
     coordinator = entry.runtime_data
-    async_add_entities(
-        [
-            PowerwallGridConnectedBinarySensor(coordinator),
-            *(
-                PowerwallAlertBinarySensor(coordinator, description)
-                for description in ALERT_BINARY_SENSOR_DESCRIPTIONS
-            ),
-        ]
-    )
+    entities: list[PowerwallEntity] = [
+        PowerwallGridConnectedBinarySensor(coordinator),
+        *(
+            PowerwallAlertBinarySensor(coordinator, description)
+            for description in ALERT_BINARY_SENSOR_DESCRIPTIONS
+        ),
+    ]
+    if entry.data[CONF_CONN_TYPE] in GRID_SETTINGS_READ_ONLY_CONN_TYPES:
+        entities.append(PowerwallGridChargingBinarySensor(coordinator))
+    async_add_entities(entities)
 
 
 class PowerwallGridConnectedBinarySensor(PowerwallEntity, BinarySensorEntity):
@@ -100,6 +102,23 @@ class PowerwallGridConnectedBinarySensor(PowerwallEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.coordinator.data.grid_connected
+
+
+class PowerwallGridChargingBinarySensor(PowerwallEntity, BinarySensorEntity):
+    """Read-only grid charging setting, for modes that can read but not write it.
+
+    See GRID_SETTINGS_READ_ONLY_CONN_TYPES; writable modes get switch.py's switch.
+    """
+
+    _attr_translation_key = "grid_charging"
+
+    def __init__(self, coordinator: PowerwallDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{self._din}_grid_charging"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data.grid_charging
 
 
 class PowerwallAlertBinarySensor(PowerwallEntity, BinarySensorEntity):

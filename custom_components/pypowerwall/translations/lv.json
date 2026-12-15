@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarifa valūta" },
       "battery_temp": { "name": "{device} temperatūra" },
       "fan_speed": { "name": "{device} ventilators {fan} ātrums" },
-      "fan_duty": { "name": "{device} ventilators {fan} darba cikls" }
+      "fan_duty": { "name": "{device} ventilators {fan} darba cikls" },
+      "grid_export": {
+        "name": "Enerģijas nodošana tīklā",
+        "state": {
+          "battery_ok": "Saule un akumulators",
+          "pv_only": "Tikai saule",
+          "never": "Nekad"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Pievienots tīklam" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Akumulators pie rezerves robežas" },
       "solar_charge_only_limited": { "name": "Tikai saules uzlāde ierobežota" },
       "backfeed_limited": { "name": "Atpakaļbarošana ierobežota" },
-      "site_min_power_limited": { "name": "Objekta minimālā jauda ierobežota" }
+      "site_min_power_limited": { "name": "Objekta minimālā jauda ierobežota" },
+      "grid_charging": { "name": "Uzlāde no tīkla" }
     },
     "number": {
       "battery_reserve": { "name": "Akumulatora rezerve" }

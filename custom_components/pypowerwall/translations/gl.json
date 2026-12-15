@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Moeda da tarifa" },
       "battery_temp": { "name": "Temperatura de {device}" },
       "fan_speed": { "name": "Velocidade do ventilador {fan} de {device}" },
-      "fan_duty": { "name": "Ciclo de traballo do ventilador {fan} de {device}" }
+      "fan_duty": { "name": "Ciclo de traballo do ventilador {fan} de {device}" },
+      "grid_export": {
+        "name": "Exportación á rede",
+        "state": {
+          "battery_ok": "Solar e batería",
+          "pv_only": "Só solar",
+          "never": "Nunca"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Conectado á rede" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batería no límite de reserva" },
       "solar_charge_only_limited": { "name": "Carga só solar limitada" },
       "backfeed_limited": { "name": "Vertedura á rede limitada" },
-      "site_min_power_limited": { "name": "Potencia mínima da instalación limitada" }
+      "site_min_power_limited": { "name": "Potencia mínima da instalación limitada" },
+      "grid_charging": { "name": "Carga desde a rede" }
     },
     "number": {
       "battery_reserve": { "name": "Reserva da batería" }

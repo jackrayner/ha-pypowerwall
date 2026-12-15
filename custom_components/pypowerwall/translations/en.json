@@ -150,6 +150,8 @@
       "battery_power": { "name": "Battery power" },
       "battery_import_power": { "name": "Battery import power" },
       "battery_export_power": { "name": "Battery export power" },
+      "battery_available_charge_power": { "name": "Battery available charge power" },
+      "battery_available_discharge_power": { "name": "Battery available discharge power" },
       "battery_energy_imported": { "name": "Battery energy charged" },
       "battery_energy_exported": { "name": "Battery energy discharged" },
       "grid_energy_imported": { "name": "Grid energy imported" },
@@ -178,7 +180,15 @@
       "string_current": { "name": "{device} string {string} current" },
       "string_voltage": { "name": "{device} string {string} voltage" },
       "fan_speed": { "name": "{device} fan {fan} speed" },
-      "fan_duty": { "name": "{device} fan {fan} duty" }
+      "fan_duty": { "name": "{device} fan {fan} duty" },
+      "grid_export": {
+        "name": "Grid export",
+        "state": {
+          "battery_ok": "Solar and battery",
+          "pv_only": "Solar only",
+          "never": "Never"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Grid connected" },
@@ -188,7 +198,8 @@
       "self_consumption_reserve_limit": { "name": "Battery at reserve limit" },
       "solar_charge_only_limited": { "name": "Solar charge only limited" },
       "backfeed_limited": { "name": "Backfeed limited" },
-      "site_min_power_limited": { "name": "Site minimum power limited" }
+      "site_min_power_limited": { "name": "Site minimum power limited" },
+      "grid_charging": { "name": "Grid charging" }
     },
     "number": {
       "battery_reserve": { "name": "Battery reserve" }
@@ -231,6 +242,15 @@
     },
     "battery_dispatch_failed": {
       "message": "The battery command was not acknowledged. Check the pypowerwall logs for connection, firmware support, or gateway rejection details."
+    },
+    "authorized_clients_failed": {
+      "message": "The gateway did not return its authorized clients. Check the pypowerwall logs for connection or gateway rejection details."
+    },
+    "authorized_client_invalid": {
+      "message": "The key was rejected as invalid: {error}"
+    },
+    "authorized_client_remove_failed": {
+      "message": "The key was not removed. It may match no paired key or more than one, be the key this integration connects with, or have been refused by the gateway. Check the pypowerwall logs."
     }
   },
   "services": {
@@ -283,6 +303,34 @@
         "config_entry_id": {
           "name": "Config entry",
           "description": "The loaded TEDAPI v1r entry to control; other connection types are rejected. Required when more than one v1r entry is loaded."
+        }
+      }
+    },
+    "list_authorized_clients": {
+      "name": "List authorized clients",
+      "description": "Returns the keys paired with the gateway (Tesla app, vehicles, and v1r clients such as this integration) and the state of each, as response data. Read-only. Requires TEDAPI v1r.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The loaded TEDAPI v1r entry to use; other connection types are rejected. Required when more than one v1r entry is loaded."
+        },
+        "details": {
+          "name": "Details",
+          "description": "Also return each key's description, identifier and base64 public key. Descriptions are often a person's or device's name."
+        }
+      }
+    },
+    "remove_authorized_client": {
+      "name": "Remove authorized client",
+      "description": "Removes a paired key from the gateway, so that client can no longer send it signed commands; pairing it again needs registration and verification. Use list_authorized_clients to find the key first. The key this integration connects with can't be removed. Requires TEDAPI v1r.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The loaded TEDAPI v1r entry to use; other connection types are rejected. Required when more than one v1r entry is loaded."
+        },
+        "public_key": {
+          "name": "Key",
+          "description": "A fingerprint prefix of at least 8 characters, or the full key as listed (base64) or in PEM. Nothing is removed unless it matches exactly one paired key."
         }
       }
     }

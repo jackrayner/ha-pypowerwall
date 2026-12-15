@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Měna tarifu" },
       "battery_temp": { "name": "Teplota {device}" },
       "fan_speed": { "name": "Rychlost ventilátoru {fan} {device}" },
-      "fan_duty": { "name": "Střída ventilátoru {fan} {device}" }
+      "fan_duty": { "name": "Střída ventilátoru {fan} {device}" },
+      "grid_export": {
+        "name": "Dodávka do sítě",
+        "state": {
+          "battery_ok": "Solár a baterie",
+          "pv_only": "Pouze solár",
+          "never": "Nikdy"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Připojeno k síti" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Baterie na limitu rezervy" },
       "solar_charge_only_limited": { "name": "Omezeno nabíjení pouze ze Slunce" },
       "backfeed_limited": { "name": "Zpětný tok omezen" },
-      "site_min_power_limited": { "name": "Minimální výkon místa omezen" }
+      "site_min_power_limited": { "name": "Minimální výkon místa omezen" },
+      "grid_charging": { "name": "Nabíjení ze sítě" }
     },
     "number": {
       "battery_reserve": { "name": "Rezerva baterie" }

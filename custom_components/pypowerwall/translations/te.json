@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "టారిఫ్ కరెన్సీ" },
       "battery_temp": { "name": "{device} ఉష్ణోగ్రత" },
       "fan_speed": { "name": "{device} ఫ్యాన్ {fan} వేగం" },
-      "fan_duty": { "name": "{device} ఫ్యాన్ {fan} డ్యూటీ సైకిల్" }
+      "fan_duty": { "name": "{device} ఫ్యాన్ {fan} డ్యూటీ సైకిల్" },
+      "grid_export": {
+        "name": "గ్రిడ్ ఎగుమతి",
+        "state": {
+          "battery_ok": "సోలార్ మరియు బ్యాటరీ",
+          "pv_only": "సోలార్ మాత్రమే",
+          "never": "ఎప్పుడూ కాదు"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "గ్రిడ్‌కు కనెక్ట్ చేయబడింది" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "బ్యాటరీ రిజర్వ్ పరిమితిలో ఉంది" },
       "solar_charge_only_limited": { "name": "సోలార్ ఛార్జ్ మాత్రమే పరిమితం చేయబడింది" },
       "backfeed_limited": { "name": "బ్యాక్‌ఫీడ్ పరిమితం చేయబడింది" },
-      "site_min_power_limited": { "name": "సైట్ కనీస పవర్ పరిమితం చేయబడింది" }
+      "site_min_power_limited": { "name": "సైట్ కనీస పవర్ పరిమితం చేయబడింది" },
+      "grid_charging": { "name": "గ్రిడ్ ఛార్జింగ్" }
     },
     "number": {
       "battery_reserve": { "name": "బ్యాటరీ రిజర్వ్" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "요금제 통화" },
       "battery_temp": { "name": "{device} 온도" },
       "fan_speed": { "name": "{device} 팬 {fan} 속도" },
-      "fan_duty": { "name": "{device} 팬 {fan} 듀티" }
+      "fan_duty": { "name": "{device} 팬 {fan} 듀티" },
+      "grid_export": {
+        "name": "전력망 송전",
+        "state": {
+          "battery_ok": "태양광 및 배터리",
+          "pv_only": "태양광만",
+          "never": "사용 안 함"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "전력망 연결됨" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "배터리 예비 한도" },
       "solar_charge_only_limited": { "name": "태양광 전용 충전 제한됨" },
       "backfeed_limited": { "name": "역송 제한됨" },
-      "site_min_power_limited": { "name": "사이트 최소 전력 제한됨" }
+      "site_min_power_limited": { "name": "사이트 최소 전력 제한됨" },
+      "grid_charging": { "name": "전력망 충전" }
     },
     "number": {
       "battery_reserve": { "name": "배터리 예비 용량" }

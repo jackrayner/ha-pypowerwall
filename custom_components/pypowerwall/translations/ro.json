@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Moneda tarifului" },
       "battery_temp": { "name": "Temperatură {device}" },
       "fan_speed": { "name": "Viteza ventilatorului {fan} {device}" },
-      "fan_duty": { "name": "Ciclu de lucru ventilator {fan} {device}" }
+      "fan_duty": { "name": "Ciclu de lucru ventilator {fan} {device}" },
+      "grid_export": {
+        "name": "Export în rețea",
+        "state": {
+          "battery_ok": "Solar și baterie",
+          "pv_only": "Doar solar",
+          "never": "Niciodată"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Conectat la rețea" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Baterie la limita de rezervă" },
       "solar_charge_only_limited": { "name": "Încărcare doar solară limitată" },
       "backfeed_limited": { "name": "Injecție în rețea limitată" },
-      "site_min_power_limited": { "name": "Puterea minimă a amplasamentului limitată" }
+      "site_min_power_limited": { "name": "Puterea minimă a amplasamentului limitată" },
+      "grid_charging": { "name": "Încărcare din rețea" }
     },
     "number": {
       "battery_reserve": { "name": "Rezervă baterie" }

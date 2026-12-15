@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Gjaldmiðill gjaldskrár" },
       "battery_temp": { "name": "Hitastig {device}" },
       "fan_speed": { "name": "Hraði viftu {fan} {device}" },
-      "fan_duty": { "name": "Vinnulota viftu {fan} {device}" }
+      "fan_duty": { "name": "Vinnulota viftu {fan} {device}" },
+      "grid_export": {
+        "name": "Útflutningur til rafveitu",
+        "state": {
+          "battery_ok": "Sól og rafhlaða",
+          "pv_only": "Eingöngu sól",
+          "never": "Aldrei"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Tengt við rafveitu" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Rafhlaða við varaforðamörk" },
       "solar_charge_only_limited": { "name": "Eingöngu sólarhleðsla takmörkuð" },
       "backfeed_limited": { "name": "Bakmötun takmörkuð" },
-      "site_min_power_limited": { "name": "Lágmarksafl staðar takmarkað" }
+      "site_min_power_limited": { "name": "Lágmarksafl staðar takmarkað" },
+      "grid_charging": { "name": "Hleðsla frá rafveitu" }
     },
     "number": {
       "battery_reserve": { "name": "Varaforði rafhlöðu" }
