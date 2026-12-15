@@ -69,6 +69,8 @@ The integration ships a translation file for every language Home Assistant suppo
 | Battery power | sensor | W, signed — negative while charging, positive while discharging |
 | Battery import power | sensor | W, the charging portion of battery power as a positive value (0 when discharging or idle) |
 | Battery export power | sensor | W, the discharging portion of battery power as a positive value (0 when charging or idle) |
+| Battery available charge power | sensor | W, how much the batteries could charge at right now (the sum over every battery). Added once a poll reports it: Powerwall 2 over TEDAPI does; Powerwall 3 and the Cloud/FleetAPI modes don't report it, so they get no entity. |
+| Battery available discharge power | sensor | W, how much the batteries could discharge at right now, same source and same rule. |
 | Battery energy charged | sensor | kWh, cumulative, `total_increasing` — the gateway's own lifetime battery-meter counter, not a client-side estimate. Use for the Energy dashboard's "energy going into the battery." |
 | Battery energy discharged | sensor | kWh, cumulative, `total_increasing`, same source. Use for the Energy dashboard's "energy coming out of the battery." |
 | Grid energy imported | sensor | kWh, cumulative, `total_increasing` — the gateway's own lifetime site-meter counter. Use for the Energy dashboard's "grid consumption." |

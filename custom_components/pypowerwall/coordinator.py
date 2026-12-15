@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import time
 from collections.abc import Mapping
@@ -70,6 +71,8 @@ class PowerwallData:
     solar_energy_exported: float | None = None
     home_energy_imported: float | None = None
     home_power: float | None = None
+    battery_available_charge_power: float | None = None
+    battery_available_discharge_power: float | None = None
     temps: dict[str, float] = field(default_factory=dict)
     fans: dict[str, dict[str, float | None]] = field(default_factory=dict)
     strings: dict[str, dict[str, dict[str, float | None]]] = field(default_factory=dict)
@@ -123,6 +126,31 @@ def _extract_fans(vitals: dict | None) -> dict[str, dict[str, float | None]]:
         if any(value is not None for value in signals.values()):
             fans[device] = signals
     return fans
+
+
+def _sum_pod_power(vitals: dict | None, signal: str) -> float | None:
+    """Sum one POD_available_* signal over the TEPOD blocks of vitals(), in W.
+
+    Read here rather than from /api/system_status, whose instantaneous_max_* report 0
+    when no battery supplies a value (Powerwall 3 leaves them null), so a real 0
+    couldn't be told apart. Only a total over every block counts, never a partial one.
+    """
+    if not isinstance(vitals, dict):
+        return None
+    values = [
+        block.get(signal)
+        for device, block in vitals.items()
+        if device.startswith("TEPOD--") and isinstance(block, dict)
+    ]
+    if not values or not all(
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+        for value in values
+    ):
+        return None
+    return float(sum(values))
 
 
 def _safe_round(value: float | None, digits: int) -> float | None:
@@ -198,6 +226,12 @@ def _fetch_data(pw: pypowerwall.Powerwall, conn_type: str | None = None) -> Powe
         solar_energy_exported=_safe_round(_wh_to_kwh(solar_meter.get("energy_exported")), 3),
         home_energy_imported=_safe_round(_wh_to_kwh(home_meter.get("energy_imported")), 3),
         home_power=_safe_round(home_meter.get("instant_power"), 0),
+        battery_available_charge_power=_safe_round(
+            _sum_pod_power(vitals, "POD_available_charge_power"), 0
+        ),
+        battery_available_discharge_power=_safe_round(
+            _sum_pod_power(vitals, "POD_available_dischg_power"), 0
+        ),
         temps=pw.temps() or {},
         fans=_extract_fans(vitals),
         strings=_extract_strings(vitals),

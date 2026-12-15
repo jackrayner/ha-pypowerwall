@@ -31,6 +31,7 @@ from custom_components.pypowerwall.coordinator import (
     PowerwallDataUpdateCoordinator,
     _fetch_data,
     _hold_counter_jitter,
+    _sum_pod_power,
     async_connect_powerwall,
     build_powerwall_kwargs,
 )
@@ -585,6 +586,69 @@ class TestExtractFans:
 
         assert _extract_fans(None) == {}
         assert _extract_fans("garbage") == {}
+
+
+PW2_POD = "TEPOD--1092170-03-E--TG1"
+PW2_POD_2 = "TEPOD--1092170-03-E--TG2"
+
+
+class TestSumPodPower:
+    @pytest.mark.parametrize(
+        ("vitals", "expected"),
+        [
+            (None, None),
+            ("garbage", None),
+            ({}, None),
+            ({PW2_POD: {"POD_available_charge_power": 7000}}, 7000.0),
+            (
+                {
+                    PW2_POD: {"POD_available_charge_power": 7000},
+                    PW2_POD_2: {"POD_available_charge_power": 0},
+                    "TEPINV--x": {"POD_available_charge_power": 99},
+                },
+                7000.0,
+            ),
+            ({PW2_POD: {"POD_available_charge_power": 0}}, 0.0),
+            # Powerwall 3: TEPOD blocks without the signal, or with it null
+            ({PW2_POD: {"POD_nom_energy_remaining": 6000}}, None),
+            ({PW2_POD: {"POD_available_charge_power": None}}, None),
+            # Never a partial sum
+            (
+                {
+                    PW2_POD: {"POD_available_charge_power": 7000},
+                    PW2_POD_2: {"POD_available_charge_power": None},
+                },
+                None,
+            ),
+            ({PW2_POD: {"POD_available_charge_power": -1}}, None),
+            ({PW2_POD: {"POD_available_charge_power": float("nan")}}, None),
+            ({PW2_POD: {"POD_available_charge_power": True}}, None),
+            ({PW2_POD: {"POD_available_charge_power": "7000"}}, None),
+            ({PW2_POD: None}, None),
+        ],
+    )
+    def test_sum(self, vitals, expected):
+        assert _sum_pod_power(vitals, "POD_available_charge_power") == expected
+
+    def test_fetch_data_reads_both_signals_from_vitals(self):
+        pw = _make_pw(
+            vitals={
+                PW2_POD: {"POD_available_charge_power": 7000, "POD_available_dischg_power": 7000},
+                PW2_POD_2: {
+                    "POD_available_charge_power": 7000,
+                    "POD_available_dischg_power": 8570.4,
+                },
+            }
+        )
+        data = _fetch_data(pw)
+        assert data.battery_available_charge_power == 14000
+        assert data.battery_available_discharge_power == 15570
+        pw.vitals.assert_called_once_with()
+
+    def test_fetch_data_without_values(self):
+        data = _fetch_data(_make_pw(vitals=None))
+        assert data.battery_available_charge_power is None
+        assert data.battery_available_discharge_power is None
 
 
 class TestConnectFailureMessage:

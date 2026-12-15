@@ -150,6 +150,8 @@
       "battery_power": { "name": "Potenza batteria" },
       "battery_import_power": { "name": "Potenza di carica batteria" },
       "battery_export_power": { "name": "Potenza di scarica batteria" },
+      "battery_available_charge_power": { "name": "Potenza di carica disponibile batteria" },
+      "battery_available_discharge_power": { "name": "Potenza di scarica disponibile batteria" },
       "battery_energy_imported": { "name": "Energia caricata in batteria" },
       "battery_energy_exported": { "name": "Energia scaricata dalla batteria" },
       "grid_energy_imported": { "name": "Energia prelevata dalla rete" },
