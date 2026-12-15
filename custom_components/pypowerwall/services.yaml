@@ -54,3 +54,26 @@ resume_battery_operation:
       selector:
         config_entry:
           integration: pypowerwall
+
+list_authorized_clients:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: pypowerwall
+    details:
+      default: false
+      selector:
+        boolean:
+
+remove_authorized_client:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: pypowerwall
+    public_key:
+      required: true
+      example: 1a2b3c4d5e6f
+      selector:
+        text:

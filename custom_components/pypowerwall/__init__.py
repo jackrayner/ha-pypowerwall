@@ -16,8 +16,10 @@ from pypowerwall.helpers import validate_battery_dispatch
 
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_DETAILS,
     ATTR_DURATION_SECONDS,
     ATTR_POWER_WATTS,
+    ATTR_PUBLIC_KEY,
     CLOUD_CONN_TYPES,
     CONF_CONN_TYPE,
     CONN_TYPE_TEDAPI_V1R,
@@ -27,6 +29,8 @@ from .const import (
     MAX_DISPATCH_POWER_WATTS,
     SERVICE_CANCEL_MAX_BACKUP,
     SERVICE_DISPATCH_BATTERY_POWER,
+    SERVICE_LIST_AUTHORIZED_CLIENTS,
+    SERVICE_REMOVE_AUTHORIZED_CLIENT,
     SERVICE_RESUME_BATTERY_OPERATION,
     SERVICE_SCHEDULE_MAX_BACKUP,
 )
@@ -56,6 +60,29 @@ SCHEDULE_MAX_BACKUP_SCHEMA = vol.Schema(
     }
 )
 TARGET_ONLY_SCHEMA = vol.Schema(_TARGET_FIELD)
+LIST_AUTHORIZED_CLIENTS_SCHEMA = vol.Schema(
+    {vol.Optional(ATTR_DETAILS, default=False): bool, **_TARGET_FIELD}
+)
+# Removal runs without a confirmation step, so a fingerprint prefix must be long enough
+# that a typo can't match some other key by chance.
+MIN_PUBLIC_KEY_LENGTH = 8
+REMOVE_AUTHORIZED_CLIENT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_PUBLIC_KEY): vol.All(
+            str, vol.Strip, vol.Length(min=MIN_PUBLIC_KEY_LENGTH)
+        ),
+        **_TARGET_FIELD,
+    }
+)
+
+V1R_SERVICES = (
+    SERVICE_SCHEDULE_MAX_BACKUP,
+    SERVICE_CANCEL_MAX_BACKUP,
+    SERVICE_DISPATCH_BATTERY_POWER,
+    SERVICE_RESUME_BATTERY_OPERATION,
+    SERVICE_LIST_AUTHORIZED_CLIENTS,
+    SERVICE_REMOVE_AUTHORIZED_CLIENT,
+)
 
 
 def _validate_dispatch(data: dict) -> dict:
@@ -128,8 +155,8 @@ def _v1r_entries(hass: HomeAssistant) -> dict[str, PypowerwallConfigEntry]:
 def _async_track_v1r_entry(hass: HomeAssistant, entry: PypowerwallConfigEntry) -> None:
     """Track a loaded v1r entry, registering the v1r services with the first one.
 
-    The max-backup and battery-dispatch actions are momentary, so they're
-    services rather than entities, and they need v1r LAN mode -- pypowerwall
+    The max-backup, battery-dispatch and authorized-client actions are momentary,
+    so they're services rather than entities, and they need v1r LAN mode -- pypowerwall
     no-ops (logs an error, returns None) outside it, and CONN_TYPE_TEDAPI_V1R is
     the only connection type that enables it (see
     coordinator.build_powerwall_kwargs()). Services are domain-scoped, so they're
@@ -144,12 +171,7 @@ def _async_track_v1r_entry(hass: HomeAssistant, entry: PypowerwallConfigEntry) -
     def _untrack() -> None:
         entries.pop(entry.entry_id, None)
         if not entries:
-            for service in (
-                SERVICE_SCHEDULE_MAX_BACKUP,
-                SERVICE_CANCEL_MAX_BACKUP,
-                SERVICE_DISPATCH_BATTERY_POWER,
-                SERVICE_RESUME_BATTERY_OPERATION,
-            ):
+            for service in V1R_SERVICES:
                 hass.services.async_remove(DOMAIN, service)
 
     entry.async_on_unload(_untrack)
@@ -236,6 +258,67 @@ def _async_register_v1r_services(hass: HomeAssistant) -> None:
             hass, call, lambda pw: pw.resume_battery_operation()
         )
 
+    async def _list_authorized_clients(call: ServiceCall) -> ServiceResponse:
+        coordinator = _resolve_v1r_coordinator(hass, call)
+        details = call.data[ATTR_DETAILS]
+        try:
+            result = await hass.async_add_executor_job(
+                lambda: coordinator.pw.authorized_clients(details=details, force=True)
+            )
+        except Exception as exc:
+            _LOGGER.exception("Powerwall action %s failed", call.service)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="authorized_clients_failed",
+            ) from exc
+        if result is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="authorized_clients_failed",
+            )
+        return result
+
+    async def _remove_authorized_client(call: ServiceCall) -> None:
+        coordinator = _resolve_v1r_coordinator(hass, call)
+        public_key = call.data[ATTR_PUBLIC_KEY]
+        try:
+            # allow_current_key stays False: removing the key the integration signs
+            # with would lock it out of the gateway until the key is re-paired.
+            removed = await hass.async_add_executor_job(
+                coordinator.pw.remove_authorized_client, public_key
+            )
+        except ValueError as exc:
+            # pypowerwall raises ValueError for an undecodable key before any I/O.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="authorized_client_invalid",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
+        except Exception as exc:
+            _LOGGER.exception("Powerwall action %s failed", call.service)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="authorized_client_remove_failed",
+            ) from exc
+        if not removed:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="authorized_client_remove_failed",
+            )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LIST_AUTHORIZED_CLIENTS,
+        _list_authorized_clients,
+        schema=LIST_AUTHORIZED_CLIENTS_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_REMOVE_AUTHORIZED_CLIENT,
+        _remove_authorized_client,
+        schema=REMOVE_AUTHORIZED_CLIENT_SCHEMA,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_SCHEDULE_MAX_BACKUP,
