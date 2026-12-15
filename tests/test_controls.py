@@ -99,7 +99,7 @@ async def test_mode_select_reflects_state_and_writes_through(hass: HomeAssistant
 async def test_tedapi_entry_has_no_cloud_only_entities_or_v1r_services(
     hass: HomeAssistant,
 ) -> None:
-    """Local/TEDAPI mode doesn't support grid charging/export or v1r backup actions."""
+    """Plain TEDAPI mode can't write grid charging/export or run v1r backup actions."""
     pw = make_fake_pw()
     await _setup_entry(hass, pw)
 
@@ -114,6 +114,35 @@ async def test_tedapi_entry_has_no_cloud_only_entities_or_v1r_services(
     # not get these buttons.
     assert registry.async_get_entity_id("button", DOMAIN, f"{DIN}_reconnect_grid") is None
     assert registry.async_get_entity_id("button", DOMAIN, f"{DIN}_go_off_grid") is None
+
+
+async def test_tedapi_entry_shows_grid_settings_read_only(hass: HomeAssistant) -> None:
+    """Plain TEDAPI can read grid charging/export from the gateway's config but not write them."""
+    pw = make_fake_pw(grid_charging=False, grid_export="pv_only")
+    entry = await _setup_entry(hass, pw)
+
+    charging = _entity_id(hass, "binary_sensor", "grid_charging")
+    export = _entity_id(hass, "sensor", "grid_export")
+    assert hass.states.get(charging).state == "off"
+    assert hass.states.get(export).state == "pv_only"
+    assert hass.states.get(export).attributes["options"] == ["battery_ok", "pv_only", "never"]
+
+    pw.get_grid_charging.return_value = True
+    pw.get_grid_export.return_value = "never"
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(charging).state == "on"
+    assert hass.states.get(export).state == "never"
+
+
+@pytest.mark.parametrize("data", [V1R_ENTRY_DATA, CLOUD_ENTRY_DATA])
+async def test_writable_entries_have_no_read_only_grid_settings(hass, data):
+    await _setup_entry(hass, make_fake_pw(), data)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, f"{DIN}_grid_charging") is None
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_grid_export") is None
+    assert registry.async_get_entity_id("switch", DOMAIN, f"{DIN}_grid_charging") is not None
+    assert registry.async_get_entity_id("select", DOMAIN, f"{DIN}_grid_export") is not None
 
 
 async def test_grid_charging_switch_reflects_state_and_writes_through(

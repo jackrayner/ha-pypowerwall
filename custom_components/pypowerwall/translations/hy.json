@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Սակագնի արժույթ" },
       "battery_temp": { "name": "{device} ջերմաստիճան" },
       "fan_speed": { "name": "{device} օդափոխիչ {fan} արագություն" },
-      "fan_duty": { "name": "{device} օդափոխիչ {fan} լցավորման գործակից" }
+      "fan_duty": { "name": "{device} օդափոխիչ {fan} լցավորման գործակից" },
+      "grid_export": {
+        "name": "Էլեկտրացանց արտահանում",
+        "state": {
+          "battery_ok": "Արև և մարտկոց",
+          "pv_only": "Միայն արև",
+          "never": "Երբեք"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Միացված է էլեկտրացանցին" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Մարտկոցը պահուստի սահմանին է" },
       "solar_charge_only_limited": { "name": "Միայն արևային լիցքավորումը սահմանափակված է" },
       "backfeed_limited": { "name": "Հետադարձ սնումը սահմանափակված է" },
-      "site_min_power_limited": { "name": "Օբյեկտի նվազագույն հզորությունը սահմանափակված է" }
+      "site_min_power_limited": { "name": "Օբյեկտի նվազագույն հզորությունը սահմանափակված է" },
+      "grid_charging": { "name": "Լիցքավորում էլեկտրացանցից" }
     },
     "number": {
       "battery_reserve": { "name": "Մարտկոցի պահուստ" }

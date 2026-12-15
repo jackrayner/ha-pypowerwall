@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "टैरिफ़ की मुद्रा" },
       "battery_temp": { "name": "{device} तापमान" },
       "fan_speed": { "name": "{device} फ़ैन {fan} गति" },
-      "fan_duty": { "name": "{device} फ़ैन {fan} ड्यूटी साइकिल" }
+      "fan_duty": { "name": "{device} फ़ैन {fan} ड्यूटी साइकिल" },
+      "grid_export": {
+        "name": "ग्रिड निर्यात",
+        "state": {
+          "battery_ok": "सोलर और बैटरी",
+          "pv_only": "केवल सोलर",
+          "never": "कभी नहीं"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "ग्रिड से जुड़ा" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "बैटरी रिज़र्व सीमा पर" },
       "solar_charge_only_limited": { "name": "केवल सोलर चार्ज सीमित" },
       "backfeed_limited": { "name": "बैकफ़ीड सीमित" },
-      "site_min_power_limited": { "name": "साइट की न्यूनतम पावर सीमित" }
+      "site_min_power_limited": { "name": "साइट की न्यूनतम पावर सीमित" },
+      "grid_charging": { "name": "ग्रिड चार्जिंग" }
     },
     "number": {
       "battery_reserve": { "name": "बैटरी रिज़र्व" }

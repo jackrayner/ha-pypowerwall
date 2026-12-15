@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarifa pénzneme" },
       "battery_temp": { "name": "{device} hőmérséklete" },
       "fan_speed": { "name": "{device} {fan}. ventilátorának sebessége" },
-      "fan_duty": { "name": "{device} {fan}. ventilátorának kitöltési tényezője" }
+      "fan_duty": { "name": "{device} {fan}. ventilátorának kitöltési tényezője" },
+      "grid_export": {
+        "name": "Hálózatba táplálás",
+        "state": {
+          "battery_ok": "Napelem és akkumulátor",
+          "pv_only": "Csak napelem",
+          "never": "Soha"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Hálózatra csatlakozva" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Akkumulátor a tartalékhatáron" },
       "solar_charge_only_limited": { "name": "Csak napelemes töltés korlátozva" },
       "backfeed_limited": { "name": "Visszatáplálás korlátozva" },
-      "site_min_power_limited": { "name": "A telephely minimális teljesítménye korlátozva" }
+      "site_min_power_limited": { "name": "A telephely minimális teljesítménye korlátozva" },
+      "grid_charging": { "name": "Hálózatról töltés" }
     },
     "number": {
       "battery_reserve": { "name": "Akkumulátor tartalék" }

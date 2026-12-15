@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "عملة التعرفة" },
       "battery_temp": { "name": "درجة حرارة {device}" },
       "fan_speed": { "name": "سرعة المروحة {fan} في {device}" },
-      "fan_duty": { "name": "دورة تشغيل المروحة {fan} في {device}" }
+      "fan_duty": { "name": "دورة تشغيل المروحة {fan} في {device}" },
+      "grid_export": {
+        "name": "تصدير الشبكة",
+        "state": {
+          "battery_ok": "الطاقة الشمسية والبطارية",
+          "pv_only": "الطاقة الشمسية فقط",
+          "never": "أبدًا"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "متصل بالشبكة" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "البطارية عند حد الاحتياطي" },
       "solar_charge_only_limited": { "name": "الشحن الشمسي فقط محدود" },
       "backfeed_limited": { "name": "التغذية العكسية محدودة" },
-      "site_min_power_limited": { "name": "الحد الأدنى لطاقة الموقع محدود" }
+      "site_min_power_limited": { "name": "الحد الأدنى لطاقة الموقع محدود" },
+      "grid_charging": { "name": "الشحن من الشبكة" }
     },
     "number": {
       "battery_reserve": { "name": "احتياطي البطارية" }

@@ -230,13 +230,22 @@ class TestFetchData:
         pw.get_grid_charging.assert_not_called()
         pw.get_grid_export.assert_not_called()
 
-    def test_grid_charging_and_export_not_polled_for_tedapi(self):
+    @pytest.mark.parametrize("conn_type", [CONN_TYPE_LOCAL, CONN_TYPE_HYBRID])
+    def test_grid_charging_and_export_not_polled_for_local_or_hybrid(self, conn_type):
         pw = _make_pw()
-        data = _fetch_data(pw, CONN_TYPE_TEDAPI)
+        data = _fetch_data(pw, conn_type)
         assert data.grid_charging is None
         assert data.grid_export is None
         pw.get_grid_charging.assert_not_called()
         pw.get_grid_export.assert_not_called()
+
+    def test_grid_charging_and_export_polled_for_tedapi(self):
+        pw = _make_pw()
+        pw.get_grid_charging.return_value = False
+        pw.get_grid_export.return_value = "never"
+        data = _fetch_data(pw, CONN_TYPE_TEDAPI)
+        assert data.grid_charging is False
+        assert data.grid_export == "never"
 
     def test_grid_charging_and_export_polled_for_cloud(self):
         pw = _make_pw()

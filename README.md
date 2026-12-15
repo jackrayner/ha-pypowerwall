@@ -61,6 +61,8 @@ The integration ships a translation file for every language Home Assistant suppo
 | Battery mode | select | `self_consumption` / `backup` / `autonomous`, writable — sets the operation mode |
 | Grid charging | switch | writable — allow/disallow charging the battery from the grid. **Cloud, FleetAPI and TEDAPI v1r LAN modes only** (in v1r it is a config write to the gateway over the LAN, no cloud account needed). |
 | Grid export | select | `battery_ok` / `pv_only` / `never`, writable — sets the grid export policy. **Cloud, FleetAPI and TEDAPI v1r LAN modes only.** |
+| Grid charging | binary_sensor | read-only — whether charging the battery from the grid is allowed, read from the gateway's config. **TEDAPI (Gateway Wi-Fi) mode only**, which can read the setting but not change it; use v1r to change it from Home Assistant. |
+| Grid export | sensor | `battery_ok` / `pv_only` / `never`, read-only — the grid export policy from the gateway's config. **TEDAPI (Gateway Wi-Fi) mode only**, as above. |
 | Backup time remaining | sensor | hours |
 | Grid power | sensor | W, signed — negative while exporting, positive while importing |
 | Grid import power | sensor | W, the importing portion of grid power as a positive value (0 when exporting or idle) |

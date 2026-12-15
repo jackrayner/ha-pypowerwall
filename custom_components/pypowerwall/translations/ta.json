@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "கட்டணத் திட்ட நாணயம்" },
       "battery_temp": { "name": "{device} வெப்பநிலை" },
       "fan_speed": { "name": "{device} மின்விசிறி {fan} வேகம்" },
-      "fan_duty": { "name": "{device} மின்விசிறி {fan} கடமை சுழற்சி" }
+      "fan_duty": { "name": "{device} மின்விசிறி {fan} கடமை சுழற்சி" },
+      "grid_export": {
+        "name": "கிரிட் ஏற்றுமதி",
+        "state": {
+          "battery_ok": "சூரியன் மற்றும் பேட்டரி",
+          "pv_only": "சூரியன் மட்டும்",
+          "never": "ஒருபோதும் இல்லை"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "கிரிட் இணைக்கப்பட்டுள்ளது" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "பேட்டரி இருப்பு வரம்பில் உள்ளது" },
       "solar_charge_only_limited": { "name": "சூரிய மின்னேற்றம் மட்டும் வரம்பிடப்பட்டது" },
       "backfeed_limited": { "name": "பின்னோக்கு வழங்கல் வரம்பிடப்பட்டது" },
-      "site_min_power_limited": { "name": "தளத்தின் குறைந்தபட்ச மின்சக்தி வரம்பிடப்பட்டது" }
+      "site_min_power_limited": { "name": "தளத்தின் குறைந்தபட்ச மின்சக்தி வரம்பிடப்பட்டது" },
+      "grid_charging": { "name": "கிரிட் சார்ஜிங்" }
     },
     "number": {
       "battery_reserve": { "name": "பேட்டரி இருப்பு" }

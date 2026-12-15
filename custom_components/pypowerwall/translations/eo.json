@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Valuto de la tarifo" },
       "battery_temp": { "name": "Temperaturo de {device}" },
       "fan_speed": { "name": "Rapido de ventolilo {fan} de {device}" },
-      "fan_duty": { "name": "Labortempo de ventolilo {fan} de {device}" }
+      "fan_duty": { "name": "Labortempo de ventolilo {fan} de {device}" },
+      "grid_export": {
+        "name": "Reta eksporto",
+        "state": {
+          "battery_ok": "Suno kaj baterio",
+          "pv_only": "Nur suno",
+          "never": "Neniam"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Konektita al la reto" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Baterio ĉe rezerva limo" },
       "solar_charge_only_limited": { "name": "Nur suna ŝargado limigita" },
       "backfeed_limited": { "name": "Retrofluo limigita" },
-      "site_min_power_limited": { "name": "Minimuma potenco de la loko limigita" }
+      "site_min_power_limited": { "name": "Minimuma potenco de la loko limigita" },
+      "grid_charging": { "name": "Ŝargado el la reto" }
     },
     "number": {
       "battery_reserve": { "name": "Bateria rezervo" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Валута тарифе" },
       "battery_temp": { "name": "Температура {device}" },
       "fan_speed": { "name": "Брзина вентилатора {fan} ({device})" },
-      "fan_duty": { "name": "Радни циклус вентилатора {fan} ({device})" }
+      "fan_duty": { "name": "Радни циклус вентилатора {fan} ({device})" },
+      "grid_export": {
+        "name": "Извоз у мрежу",
+        "state": {
+          "battery_ok": "Соларна енергија и батерија",
+          "pv_only": "Само соларна енергија",
+          "never": "Никада"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Повезано на мрежу" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Батерија на граници резерве" },
       "solar_charge_only_limited": { "name": "Само соларно пуњење ограничено" },
       "backfeed_limited": { "name": "Повратно напајање ограничено" },
-      "site_min_power_limited": { "name": "Минимална снага локације ограничена" }
+      "site_min_power_limited": { "name": "Минимална снага локације ограничена" },
+      "grid_charging": { "name": "Пуњење из мреже" }
     },
     "number": {
       "battery_reserve": { "name": "Резерва батерије" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "ٹیرف کی کرنسی" },
       "battery_temp": { "name": "{device} کا درجہ حرارت" },
       "fan_speed": { "name": "{device} پنکھا {fan} کی رفتار" },
-      "fan_duty": { "name": "{device} پنکھا {fan} کا ڈیوٹی سائیکل" }
+      "fan_duty": { "name": "{device} پنکھا {fan} کا ڈیوٹی سائیکل" },
+      "grid_export": {
+        "name": "گرڈ ایکسپورٹ",
+        "state": {
+          "battery_ok": "سولر اور بیٹری",
+          "pv_only": "صرف سولر",
+          "never": "کبھی نہیں"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "گرڈ سے منسلک" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "بیٹری ریزرو حد پر" },
       "solar_charge_only_limited": { "name": "صرف سولر چارجنگ محدود" },
       "backfeed_limited": { "name": "بیک فیڈ محدود" },
-      "site_min_power_limited": { "name": "سائٹ کی کم از کم پاور محدود" }
+      "site_min_power_limited": { "name": "سائٹ کی کم از کم پاور محدود" },
+      "grid_charging": { "name": "گرڈ چارجنگ" }
     },
     "number": {
       "battery_reserve": { "name": "بیٹری ریزرو" }

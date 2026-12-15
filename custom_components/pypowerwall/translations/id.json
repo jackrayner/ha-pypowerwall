@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Mata uang tarif" },
       "battery_temp": { "name": "Suhu {device}" },
       "fan_speed": { "name": "Kecepatan kipas {fan} {device}" },
-      "fan_duty": { "name": "Siklus kerja kipas {fan} {device}" }
+      "fan_duty": { "name": "Siklus kerja kipas {fan} {device}" },
+      "grid_export": {
+        "name": "Ekspor ke jaringan listrik",
+        "state": {
+          "battery_ok": "Surya dan baterai",
+          "pv_only": "Hanya surya",
+          "never": "Tidak pernah"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Terhubung ke jaringan listrik" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Baterai pada batas cadangan" },
       "solar_charge_only_limited": { "name": "Pengisian tenaga surya saja dibatasi" },
       "backfeed_limited": { "name": "Aliran balik dibatasi" },
-      "site_min_power_limited": { "name": "Daya minimum lokasi dibatasi" }
+      "site_min_power_limited": { "name": "Daya minimum lokasi dibatasi" },
+      "grid_charging": { "name": "Pengisian dari jaringan listrik" }
     },
     "number": {
       "battery_reserve": { "name": "Cadangan baterai" }
