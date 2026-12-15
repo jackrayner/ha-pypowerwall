@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.2...0.17.0) (2026-12-15)
+
+
+### Features
+
+* add battery available charge and discharge power sensors ([31e5e4d](https://github.com/jackrayner/ha-pypowerwall/commit/31e5e4d2d138743c3964596241f544656967a0a8))
+
 ## [0.16.2](https://github.com/jackrayner/ha-pypowerwall/compare/0.16.1...0.16.2) (2026-12-14)
 
 
