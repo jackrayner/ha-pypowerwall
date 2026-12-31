@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.18.0...0.18.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* bump pypowerwall to 0.28.5 ([#146](https://github.com/jackrayner/ha-pypowerwall/issues/146)) ([48aaffa](https://github.com/jackrayner/ha-pypowerwall/commit/48aaffa16cfe71846819534ee6a04e075dca3653))
+
 ## [0.18.0](https://github.com/jackrayner/ha-pypowerwall/compare/0.17.0...0.18.0) (2026-12-15)
 
 
