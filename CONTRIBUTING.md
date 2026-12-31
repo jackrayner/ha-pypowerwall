@@ -14,7 +14,7 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
-`requirements-dev.txt` pulls in `pytest` plus `pytest-homeassistant-custom-component`, which in turn installs a full `homeassistant` core package to provide the `hass` test fixture, `MockConfigEntry`, and friends. That's a large, slow install (expect it to take a few minutes and pull down a lot of dependencies) — this is normal and is simply the standard way to test HA custom components, there's no lighter-weight alternative.
+`requirements-dev.txt` pulls in `pytest` plus `pytest-homeassistant`, which in turn installs a full `homeassistant` core package to provide the `hass` test fixture, `MockConfigEntry`, and friends. That's a large, slow install (expect it to take a few minutes and pull down a lot of dependencies) — this is normal and is simply the standard way to test HA custom components, there's no lighter-weight alternative.
 
 `requirements.txt` stays runtime-only (just `pypowerwall`, matching what `manifest.json` declares) and `requirements-dev.txt` layers on top of it via `-r requirements.txt`. If you're adding a dependency, think about which of the two files it actually belongs in.
 
@@ -22,7 +22,7 @@ There's no way to run this integration standalone outside Home Assistant — `co
 
 ### Windows, or a ready-made environment
 
-The tests can't run natively on Windows: `pytest-homeassistant-custom-component` imports Home Assistant's `runner.py`, which imports the POSIX-only `fcntl` module, and no pip install fixes that. On Windows use WSL2, or the Dev Container in [`.devcontainer/`](./.devcontainer/devcontainer.json): in VS Code, run "Dev Containers: Reopen in Container" (it needs Docker), or open the repo in GitHub Codespaces. It uses Python 3.14 (what CI runs) and installs `requirements-dev.txt`, `ruff` and `markdownlint-cli2` (via Node) on creation, so `python -m pytest`, `ruff check .` and the markdownlint step from `.github/workflows/lint.yml` work straight away.
+The tests can't run natively on Windows: `pytest-homeassistant` imports Home Assistant's `runner.py`, which imports the POSIX-only `fcntl` module, and no pip install fixes that. On Windows use WSL2, or the Dev Container in [`.devcontainer/`](./.devcontainer/devcontainer.json): in VS Code, run "Dev Containers: Reopen in Container" (it needs Docker), or open the repo in GitHub Codespaces. It uses Python 3.14 (what CI runs) and installs `requirements-dev.txt`, `ruff` and `markdownlint-cli2` (via Node) on creation, so `python -m pytest`, `ruff check .` and the markdownlint step from `.github/workflows/lint.yml` work straight away.
 
 ## Running tests
 

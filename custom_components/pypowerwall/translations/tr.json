@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarife para birimi" },
       "battery_temp": { "name": "{device} sıcaklığı" },
       "fan_speed": { "name": "{device} fan {fan} hızı" },
-      "fan_duty": { "name": "{device} fan {fan} görev döngüsü" }
+      "fan_duty": { "name": "{device} fan {fan} görev döngüsü" },
+      "grid_export": {
+        "name": "Şebekeye enerji verme",
+        "state": {
+          "battery_ok": "Güneş enerjisi ve batarya",
+          "pv_only": "Yalnızca güneş enerjisi",
+          "never": "Asla"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Şebekeye bağlı" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batarya yedek sınırında" },
       "solar_charge_only_limited": { "name": "Yalnızca güneşle şarj sınırlandı" },
       "backfeed_limited": { "name": "Şebekeye geri besleme sınırlandı" },
-      "site_min_power_limited": { "name": "Tesis minimum gücü sınırlandı" }
+      "site_min_power_limited": { "name": "Tesis minimum gücü sınırlandı" },
+      "grid_charging": { "name": "Şebekeden şarj" }
     },
     "number": {
       "battery_reserve": { "name": "Batarya rezervi" }

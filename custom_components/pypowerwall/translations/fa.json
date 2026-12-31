@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "واحد پول تعرفه" },
       "battery_temp": { "name": "دمای {device}" },
       "fan_speed": { "name": "سرعت فن {fan} {device}" },
-      "fan_duty": { "name": "چرخه وظیفه فن {fan} {device}" }
+      "fan_duty": { "name": "چرخه وظیفه فن {fan} {device}" },
+      "grid_export": {
+        "name": "ارسال به شبکه",
+        "state": {
+          "battery_ok": "خورشیدی و باتری",
+          "pv_only": "فقط خورشیدی",
+          "never": "هرگز"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "اتصال به شبکه برق" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "باتری در حد ذخیره" },
       "solar_charge_only_limited": { "name": "شارژ فقط خورشیدی محدود شده" },
       "backfeed_limited": { "name": "تزریق معکوس به شبکه محدود شده" },
-      "site_min_power_limited": { "name": "حداقل توان محل محدود شده" }
+      "site_min_power_limited": { "name": "حداقل توان محل محدود شده" },
+      "grid_charging": { "name": "شارژ از شبکه" }
     },
     "number": {
       "battery_reserve": { "name": "ذخیره باتری" }

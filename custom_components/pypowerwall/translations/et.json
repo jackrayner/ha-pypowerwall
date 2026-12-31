@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tariifi valuuta" },
       "battery_temp": { "name": "{device} temperatuur" },
       "fan_speed": { "name": "{device} ventilaator {fan} kiirus" },
-      "fan_duty": { "name": "{device} ventilaator {fan} täitetegur" }
+      "fan_duty": { "name": "{device} ventilaator {fan} täitetegur" },
+      "grid_export": {
+        "name": "Võrku andmine",
+        "state": {
+          "battery_ok": "Päike ja aku",
+          "pv_only": "Ainult päike",
+          "never": "Mitte kunagi"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Võrku ühendatud" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Aku on reservipiiril" },
       "solar_charge_only_limited": { "name": "Ainult päikeselaadimine piiratud" },
       "backfeed_limited": { "name": "Tagasisöötmine piiratud" },
-      "site_min_power_limited": { "name": "Objekti minimaalne võimsus piiratud" }
+      "site_min_power_limited": { "name": "Objekti minimaalne võimsus piiratud" },
+      "grid_charging": { "name": "Laadimine võrgust" }
     },
     "number": {
       "battery_reserve": { "name": "Aku reserv" }

@@ -32,14 +32,22 @@ AUTH_CACHE_FILENAMES = {
     CONN_TYPE_FLEETAPI: ".pypowerwall.fleetapi",
 }
 
-# set_grid_charging()/get_grid_charging() and set_grid_export()/get_grid_export() are
-# implemented by the Cloud and FleetAPI backends and, since pypowerwall 0.15.0, by the
-# TEDAPI backend as a LAN config write over the signed v1r transport. pypowerwall's
-# facade docstrings still say Cloud/FleetAPI only; they predate the v1r support. Plain
-# TEDAPI/hybrid/local don't support it -- the TEDAPI setters log "requires v1r
-# transport" and return None. Used to gate the switch.py and select.py entities that
-# expose them, and the coordinator's polling.
+# set_grid_charging()/set_grid_export() are implemented by the Cloud and FleetAPI
+# backends and, since pypowerwall 0.15.0, by the TEDAPI backend as a LAN config write
+# over the signed v1r transport. Plain TEDAPI/hybrid/local can't write them -- the
+# TEDAPI setters log "requires v1r transport" and return None. Used to gate the
+# switch.py and select.py entities that expose them.
 GRID_CONTROL_CONN_TYPES = (CONN_TYPE_CLOUD, CONN_TYPE_FLEETAPI, CONN_TYPE_TEDAPI_V1R)
+
+# get_grid_charging()/get_grid_export() also work over plain (Gateway Wi-Fi) TEDAPI,
+# which reads them from the gateway's config; local and hybrid return None. Gates the
+# coordinator's polling. Plain TEDAPI entries get read-only entities for them
+# (binary_sensor.py/sensor.py) instead of the switch/select.
+GRID_SETTINGS_CONN_TYPES = (*GRID_CONTROL_CONN_TYPES, CONN_TYPE_TEDAPI)
+GRID_SETTINGS_READ_ONLY_CONN_TYPES = (CONN_TYPE_TEDAPI,)
+
+# The exact set pypowerwall's set_grid_export() validates against.
+GRID_EXPORT_MODES = ["battery_ok", "pv_only", "never"]
 
 # Modes that talk to Tesla's rate-limited cloud API rather than a LAN gateway.
 CLOUD_CONN_TYPES = (CONN_TYPE_CLOUD, CONN_TYPE_FLEETAPI)

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Валюта тарифу" },
       "battery_temp": { "name": "Температура {device}" },
       "fan_speed": { "name": "Швидкість вентилятора {fan} {device}" },
-      "fan_duty": { "name": "Заповнення ШІМ вентилятора {fan} {device}" }
+      "fan_duty": { "name": "Заповнення ШІМ вентилятора {fan} {device}" },
+      "grid_export": {
+        "name": "Віддача в мережу",
+        "state": {
+          "battery_ok": "Сонячні панелі та батарея",
+          "pv_only": "Тільки сонячні панелі",
+          "never": "Ніколи"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Підключення до мережі" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Акумулятор на межі резерву" },
       "solar_charge_only_limited": { "name": "Заряджання лише від сонця обмежено" },
       "backfeed_limited": { "name": "Віддачу в мережу обмежено" },
-      "site_min_power_limited": { "name": "Мінімальну потужність об'єкта обмежено" }
+      "site_min_power_limited": { "name": "Мінімальну потужність об'єкта обмежено" },
+      "grid_charging": { "name": "Заряджання від мережі" }
     },
     "number": {
       "battery_reserve": { "name": "Резерв батареї" }

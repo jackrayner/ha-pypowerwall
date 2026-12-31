@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Đơn vị tiền tệ của biểu giá" },
       "battery_temp": { "name": "Nhiệt độ {device}" },
       "fan_speed": { "name": "Tốc độ quạt {fan} của {device}" },
-      "fan_duty": { "name": "Chu kỳ nhiệm vụ quạt {fan} của {device}" }
+      "fan_duty": { "name": "Chu kỳ nhiệm vụ quạt {fan} của {device}" },
+      "grid_export": {
+        "name": "Xuất lưới điện",
+        "state": {
+          "battery_ok": "Năng lượng mặt trời và pin",
+          "pv_only": "Chỉ năng lượng mặt trời",
+          "never": "Không bao giờ"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Đã kết nối lưới điện" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Pin ở giới hạn dự phòng" },
       "solar_charge_only_limited": { "name": "Giới hạn sạc chỉ từ năng lượng mặt trời" },
       "backfeed_limited": { "name": "Giới hạn cấp ngược lên lưới" },
-      "site_min_power_limited": { "name": "Giới hạn công suất tối thiểu của địa điểm" }
+      "site_min_power_limited": { "name": "Giới hạn công suất tối thiểu của địa điểm" },
+      "grid_charging": { "name": "Sạc từ lưới điện" }
     },
     "number": {
       "battery_reserve": { "name": "Dự trữ pin" }

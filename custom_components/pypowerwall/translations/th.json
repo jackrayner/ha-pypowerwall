@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "สกุลเงินของอัตราค่าไฟ" },
       "battery_temp": { "name": "อุณหภูมิ {device}" },
       "fan_speed": { "name": "ความเร็วพัดลม {fan} ของ {device}" },
-      "fan_duty": { "name": "ดิวตี้ไซเคิลพัดลม {fan} ของ {device}" }
+      "fan_duty": { "name": "ดิวตี้ไซเคิลพัดลม {fan} ของ {device}" },
+      "grid_export": {
+        "name": "การส่งออกไฟฟ้าเข้ากริด",
+        "state": {
+          "battery_ok": "โซลาร์และแบตเตอรี่",
+          "pv_only": "โซลาร์เท่านั้น",
+          "never": "ไม่ส่งออกเลย"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "เชื่อมต่อกับกริด" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "แบตเตอรี่ถึงขีดจำกัดสำรอง" },
       "solar_charge_only_limited": { "name": "จำกัดการชาร์จจากโซลาร์เท่านั้น" },
       "backfeed_limited": { "name": "จำกัดการจ่ายไฟย้อนกลับ" },
-      "site_min_power_limited": { "name": "จำกัดกำลังไฟขั้นต่ำของไซต์" }
+      "site_min_power_limited": { "name": "จำกัดกำลังไฟขั้นต่ำของไซต์" },
+      "grid_charging": { "name": "การชาร์จจากกริด" }
     },
     "number": {
       "battery_reserve": { "name": "สำรองแบตเตอรี่" }

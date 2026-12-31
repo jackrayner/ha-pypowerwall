@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tariefvaluta" },
       "battery_temp": { "name": "{device} temperatuur" },
       "fan_speed": { "name": "{device} ventilator {fan} snelheid" },
-      "fan_duty": { "name": "{device} ventilator {fan} duty cycle" }
+      "fan_duty": { "name": "{device} ventilator {fan} duty cycle" },
+      "grid_export": {
+        "name": "Netteruglevering",
+        "state": {
+          "battery_ok": "Zon en batterij",
+          "pv_only": "Alleen zon",
+          "never": "Nooit"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Verbonden met net" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batterij op reservelimiet" },
       "solar_charge_only_limited": { "name": "Alleen zonnelading beperkt" },
       "backfeed_limited": { "name": "Teruglevering beperkt" },
-      "site_min_power_limited": { "name": "Minimaal vermogen van de locatie beperkt" }
+      "site_min_power_limited": { "name": "Minimaal vermogen van de locatie beperkt" },
+      "grid_charging": { "name": "Opladen vanaf net" }
     },
     "number": {
       "battery_reserve": { "name": "Batterijreserve" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Νόμισμα τιμολογίου" },
       "battery_temp": { "name": "Θερμοκρασία {device}" },
       "fan_speed": { "name": "Ταχύτητα ανεμιστήρα {fan} {device}" },
-      "fan_duty": { "name": "Κύκλος λειτουργίας ανεμιστήρα {fan} {device}" }
+      "fan_duty": { "name": "Κύκλος λειτουργίας ανεμιστήρα {fan} {device}" },
+      "grid_export": {
+        "name": "Εξαγωγή προς το δίκτυο",
+        "state": {
+          "battery_ok": "Ηλιακά και μπαταρία",
+          "pv_only": "Μόνο ηλιακά",
+          "never": "Ποτέ"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Συνδεδεμένο στο δίκτυο" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Μπαταρία στο όριο εφεδρείας" },
       "solar_charge_only_limited": { "name": "Περιορισμένη φόρτιση μόνο από ηλιακή" },
       "backfeed_limited": { "name": "Περιορισμένη τροφοδοσία προς το δίκτυο" },
-      "site_min_power_limited": { "name": "Περιορισμένη ελάχιστη ισχύς εγκατάστασης" }
+      "site_min_power_limited": { "name": "Περιορισμένη ελάχιστη ισχύς εγκατάστασης" },
+      "grid_charging": { "name": "Φόρτιση από το δίκτυο" }
     },
     "number": {
       "battery_reserve": { "name": "Εφεδρεία μπαταρίας" }

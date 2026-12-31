@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Airgeadra an taraife" },
       "battery_temp": { "name": "Teocht {device}" },
       "fan_speed": { "name": "Luas gaothraitheora {fan} {device}" },
-      "fan_duty": { "name": "Timthriall dualgais gaothraitheora {fan} {device}" }
+      "fan_duty": { "name": "Timthriall dualgais gaothraitheora {fan} {device}" },
+      "grid_export": {
+        "name": "Easpórtáil greille",
+        "state": {
+          "battery_ok": "Grian agus ceallra",
+          "pv_only": "Grian amháin",
+          "never": "Riamh"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Ceangailte leis an ngreille" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Ceallraí ag an teorainn chúltaca" },
       "solar_charge_only_limited": { "name": "Muirear gréine amháin teoranta" },
       "backfeed_limited": { "name": "Fotha ar ais teoranta" },
-      "site_min_power_limited": { "name": "Íosmhéid cumhachta an tsuímh teoranta" }
+      "site_min_power_limited": { "name": "Íosmhéid cumhachta an tsuímh teoranta" },
+      "grid_charging": { "name": "Luchtú greille" }
     },
     "number": {
       "battery_reserve": { "name": "Cúlchiste ceallra" }

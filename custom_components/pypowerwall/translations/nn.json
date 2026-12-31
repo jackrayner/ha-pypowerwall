@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tariffvaluta" },
       "battery_temp": { "name": "{device}-temperatur" },
       "fan_speed": { "name": "{device}-vifte {fan} fart" },
-      "fan_duty": { "name": "{device}-vifte {fan} driftssyklus" }
+      "fan_duty": { "name": "{device}-vifte {fan} driftssyklus" },
+      "grid_export": {
+        "name": "Straumnetteksport",
+        "state": {
+          "battery_ok": "Sol og batteri",
+          "pv_only": "Berre sol",
+          "never": "Aldri"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Tilkopla straumnettet" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batteri ved reservegrense" },
       "solar_charge_only_limited": { "name": "Berre sollading avgrensa" },
       "backfeed_limited": { "name": "Tilbakemating avgrensa" },
-      "site_min_power_limited": { "name": "Minimumseffekten til anlegget avgrensa" }
+      "site_min_power_limited": { "name": "Minimumseffekten til anlegget avgrensa" },
+      "grid_charging": { "name": "Lading frå straumnettet" }
     },
     "number": {
       "battery_reserve": { "name": "Batterireserve" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "מטבע התעריף" },
       "battery_temp": { "name": "טמפרטורת {device}" },
       "fan_speed": { "name": "מהירות מאוורר {fan} של {device}" },
-      "fan_duty": { "name": "מחזור עבודה של מאוורר {fan} של {device}" }
+      "fan_duty": { "name": "מחזור עבודה של מאוורר {fan} של {device}" },
+      "grid_export": {
+        "name": "ייצוא לרשת",
+        "state": {
+          "battery_ok": "סולארי וסוללה",
+          "pv_only": "סולארי בלבד",
+          "never": "לעולם לא"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "מחובר לרשת" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "הסוללה בגבול הרזרבה" },
       "solar_charge_only_limited": { "name": "טעינה סולארית בלבד מוגבלת" },
       "backfeed_limited": { "name": "הזנה חוזרת לרשת מוגבלת" },
-      "site_min_power_limited": { "name": "ההספק המינימלי של האתר מוגבל" }
+      "site_min_power_limited": { "name": "ההספק המינימלי של האתר מוגבל" },
+      "grid_charging": { "name": "טעינה מהרשת" }
     },
     "number": {
       "battery_reserve": { "name": "רזרבת סוללה" }

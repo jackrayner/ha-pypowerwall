@@ -4,7 +4,7 @@ from unittest.mock import patch
 from conftest import DIN, make_fake_pw
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
+from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
 
 from custom_components.pypowerwall.const import (
     CONF_CONN_TYPE,

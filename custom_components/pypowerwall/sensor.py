@@ -30,7 +30,12 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from . import PypowerwallConfigEntry
-from .const import CONF_CONN_TYPE, TARIFF_CONN_TYPES
+from .const import (
+    CONF_CONN_TYPE,
+    GRID_EXPORT_MODES,
+    GRID_SETTINGS_READ_ONLY_CONN_TYPES,
+    TARIFF_CONN_TYPES,
+)
 from .coordinator import FAN_SIGNALS, PowerwallData, PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
@@ -357,6 +362,16 @@ TARIFF_SENSOR_DESCRIPTIONS: tuple[PowerwallSensorDescription, ...] = tuple(
     for key in ("tariff_name", "tariff_utility", "tariff_code", "tariff_currency")
 )
 
+# Read-only grid export setting, for modes that can read but not write it (see
+# GRID_SETTINGS_READ_ONLY_CONN_TYPES); writable modes get select.py's select.
+GRID_EXPORT_SENSOR_DESCRIPTION = PowerwallSensorDescription(
+    key="grid_export",
+    translation_key="grid_export",
+    device_class=SensorDeviceClass.ENUM,
+    options=GRID_EXPORT_MODES,
+    value_fn=lambda data: data.grid_export,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -369,6 +384,9 @@ async def async_setup_entry(
     async_add_entities(
         PowerwallSensor(coordinator, description) for description in SENSOR_DESCRIPTIONS
     )
+
+    if entry.data[CONF_CONN_TYPE] in GRID_SETTINGS_READ_ONLY_CONN_TYPES:
+        async_add_entities([PowerwallSensor(coordinator, GRID_EXPORT_SENSOR_DESCRIPTION)])
 
     if entry.data[CONF_CONN_TYPE] in TARIFF_CONN_TYPES:
         async_add_entities(

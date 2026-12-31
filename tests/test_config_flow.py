@@ -6,7 +6,7 @@ from conftest import DIN, make_fake_pw
 from homeassistant import config_entries
 from homeassistant.const import CONF_EMAIL, CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.pypowerwall.const import (
     AUTH_CACHE_FILENAMES,

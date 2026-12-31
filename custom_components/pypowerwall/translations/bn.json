@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "ট্যারিফের মুদ্রা" },
       "battery_temp": { "name": "{device} তাপমাত্রা" },
       "fan_speed": { "name": "{device} ফ্যান {fan} গতি" },
-      "fan_duty": { "name": "{device} ফ্যান {fan} ডিউটি" }
+      "fan_duty": { "name": "{device} ফ্যান {fan} ডিউটি" },
+      "grid_export": {
+        "name": "গ্রিড এক্সপোর্ট",
+        "state": {
+          "battery_ok": "সোলার এবং ব্যাটারি",
+          "pv_only": "শুধুমাত্র সোলার",
+          "never": "কখনও না"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "গ্রিডের সাথে সংযুক্ত" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "ব্যাটারি রিজার্ভ সীমায়" },
       "solar_charge_only_limited": { "name": "শুধু সোলার চার্জ সীমিত" },
       "backfeed_limited": { "name": "ব্যাকফিড সীমিত" },
-      "site_min_power_limited": { "name": "সাইটের ন্যূনতম পাওয়ার সীমিত" }
+      "site_min_power_limited": { "name": "সাইটের ন্যূনতম পাওয়ার সীমিত" },
+      "grid_charging": { "name": "গ্রিড চার্জিং" }
     },
     "number": {
       "battery_reserve": { "name": "ব্যাটারি রিজার্ভ" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Валюта тарифа" },
       "battery_temp": { "name": "Температура {device}" },
       "fan_speed": { "name": "Скорость вентилятора {fan} {device}" },
-      "fan_duty": { "name": "Заполнение ШИМ вентилятора {fan} {device}" }
+      "fan_duty": { "name": "Заполнение ШИМ вентилятора {fan} {device}" },
+      "grid_export": {
+        "name": "Отдача в сеть",
+        "state": {
+          "battery_ok": "Солнце и батарея",
+          "pv_only": "Только солнце",
+          "never": "Никогда"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Подключение к сети" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Батарея на пределе резерва" },
       "solar_charge_only_limited": { "name": "Зарядка только от солнца ограничена" },
       "backfeed_limited": { "name": "Обратная отдача в сеть ограничена" },
-      "site_min_power_limited": { "name": "Минимальная мощность объекта ограничена" }
+      "site_min_power_limited": { "name": "Минимальная мощность объекта ограничена" },
+      "grid_charging": { "name": "Зарядка от сети" }
     },
     "number": {
       "battery_reserve": { "name": "Резерв батареи" }

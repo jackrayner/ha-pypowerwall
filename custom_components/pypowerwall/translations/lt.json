@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tarifo valiuta" },
       "battery_temp": { "name": "{device} temperatūra" },
       "fan_speed": { "name": "{device} ventiliatorius {fan} greitis" },
-      "fan_duty": { "name": "{device} ventiliatorius {fan} darbo ciklas" }
+      "fan_duty": { "name": "{device} ventiliatorius {fan} darbo ciklas" },
+      "grid_export": {
+        "name": "Tinklo eksportas",
+        "state": {
+          "battery_ok": "Saulės elektrinė ir baterija",
+          "pv_only": "Tik saulės elektrinė",
+          "never": "Niekada"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Prijungta prie tinklo" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Baterija ties rezervo riba" },
       "solar_charge_only_limited": { "name": "Tik saulės energijos įkrova apribota" },
       "backfeed_limited": { "name": "Atgalinė tiekimas į tinklą apribotas" },
-      "site_min_power_limited": { "name": "Minimali objekto galia apribota" }
+      "site_min_power_limited": { "name": "Minimali objekto galia apribota" },
+      "grid_charging": { "name": "Įkrovimas iš tinklo" }
     },
     "number": {
       "battery_reserve": { "name": "Baterijos rezervas" }

@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "ტარიფის ვალუტა" },
       "battery_temp": { "name": "{device}-ის ტემპერატურა" },
       "fan_speed": { "name": "{device}-ის ვენტილატორი {fan} სიჩქარე" },
-      "fan_duty": { "name": "{device}-ის ვენტილატორი {fan} სამუშაო ციკლი" }
+      "fan_duty": { "name": "{device}-ის ვენტილატორი {fan} სამუშაო ციკლი" },
+      "grid_export": {
+        "name": "ქსელში გატანა",
+        "state": {
+          "battery_ok": "მზე და ბატარეა",
+          "pv_only": "მხოლოდ მზე",
+          "never": "არასდროს"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "ქსელთან დაკავშირებული" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "ბატარეა სარეზერვო ზღვარზეა" },
       "solar_charge_only_limited": { "name": "მხოლოდ მზით დატენვა შეზღუდულია" },
       "backfeed_limited": { "name": "უკუმიწოდება შეზღუდულია" },
-      "site_min_power_limited": { "name": "ობიექტის მინიმალური სიმძლავრე შეზღუდულია" }
+      "site_min_power_limited": { "name": "ობიექტის მინიმალური სიმძლავრე შეზღუდულია" },
+      "grid_charging": { "name": "ქსელიდან დატენვა" }
     },
     "number": {
       "battery_reserve": { "name": "ბატარეის რეზერვი" }

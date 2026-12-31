@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PypowerwallConfigEntry
-from .const import CONF_CONN_TYPE, GRID_CONTROL_CONN_TYPES
+from .const import CONF_CONN_TYPE, GRID_CONTROL_CONN_TYPES, GRID_EXPORT_MODES
 from .coordinator import PowerwallDataUpdateCoordinator
 from .entity import PowerwallEntity
 
@@ -15,9 +15,6 @@ from .entity import PowerwallEntity
 # in pypowerwall/__main__.py) -- other spellings seen in Tesla's own UI/docs
 # (e.g. "backup_only") are display labels, not what the write API accepts.
 BATTERY_MODES = ["self_consumption", "backup", "autonomous"]
-
-# The exact set pypowerwall's set_grid_export() validates against.
-GRID_EXPORT_MODES = ["battery_ok", "pv_only", "never"]
 
 
 async def async_setup_entry(
@@ -28,8 +25,8 @@ async def async_setup_entry(
     """Set up pypowerwall select entities from a config entry."""
     coordinator = entry.runtime_data
     entities: list[PowerwallEntity] = [PowerwallModeSelect(coordinator)]
-    # set_grid_export()/get_grid_export() need Cloud, FleetAPI or TEDAPI v1r -- not
-    # available in local, plain TEDAPI or hybrid mode.
+    # set_grid_export() needs Cloud, FleetAPI or TEDAPI v1r. Plain TEDAPI can only read
+    # it, so it gets a read-only sensor in sensor.py instead.
     if entry.data[CONF_CONN_TYPE] in GRID_CONTROL_CONN_TYPES:
         entities.append(PowerwallGridExportSelect(coordinator))
     async_add_entities(entities)

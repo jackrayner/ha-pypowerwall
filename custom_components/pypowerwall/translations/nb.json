@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Tariffvaluta" },
       "battery_temp": { "name": "{device}-temperatur" },
       "fan_speed": { "name": "{device}-vifte {fan} hastighet" },
-      "fan_duty": { "name": "{device}-vifte {fan} driftssyklus" }
+      "fan_duty": { "name": "{device}-vifte {fan} driftssyklus" },
+      "grid_export": {
+        "name": "Netteksport",
+        "state": {
+          "battery_ok": "Sol og batteri",
+          "pv_only": "Kun sol",
+          "never": "Aldri"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Tilkoblet nettet" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Batteri ved reservegrense" },
       "solar_charge_only_limited": { "name": "Kun solladning begrenset" },
       "backfeed_limited": { "name": "Tilbakemating begrenset" },
-      "site_min_power_limited": { "name": "Anleggets minimumseffekt begrenset" }
+      "site_min_power_limited": { "name": "Anleggets minimumseffekt begrenset" },
+      "grid_charging": { "name": "Lading fra nettet" }
     },
     "number": {
       "battery_reserve": { "name": "Batterireserve" }

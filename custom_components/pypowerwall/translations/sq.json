@@ -172,7 +172,15 @@
       "tariff_currency": { "name": "Monedha e tarifës" },
       "battery_temp": { "name": "Temperatura e {device}" },
       "fan_speed": { "name": "Shpejtësia e ventilatorit {fan} e {device}" },
-      "fan_duty": { "name": "Cikli i punës i ventilatorit {fan} e {device}" }
+      "fan_duty": { "name": "Cikli i punës i ventilatorit {fan} e {device}" },
+      "grid_export": {
+        "name": "Eksporti në rrjet",
+        "state": {
+          "battery_ok": "Diell dhe bateri",
+          "pv_only": "Vetëm diell",
+          "never": "Kurrë"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Lidhur me rrjetin" },
@@ -182,7 +190,8 @@
       "self_consumption_reserve_limit": { "name": "Bateria në kufirin e rezervës" },
       "solar_charge_only_limited": { "name": "Ngarkimi vetëm me diell i kufizuar" },
       "backfeed_limited": { "name": "Rikthimi në rrjet i kufizuar" },
-      "site_min_power_limited": { "name": "Fuqia minimale e vendit e kufizuar" }
+      "site_min_power_limited": { "name": "Fuqia minimale e vendit e kufizuar" },
+      "grid_charging": { "name": "Ngarkimi nga rrjeti" }
     },
     "number": {
       "battery_reserve": { "name": "Rezerva e baterisë" }

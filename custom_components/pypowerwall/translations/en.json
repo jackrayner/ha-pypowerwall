@@ -177,7 +177,15 @@
       "string_current": { "name": "{device} string {string} current" },
       "string_voltage": { "name": "{device} string {string} voltage" },
       "fan_speed": { "name": "{device} fan {fan} speed" },
-      "fan_duty": { "name": "{device} fan {fan} duty" }
+      "fan_duty": { "name": "{device} fan {fan} duty" },
+      "grid_export": {
+        "name": "Grid export",
+        "state": {
+          "battery_ok": "Solar and battery",
+          "pv_only": "Solar only",
+          "never": "Never"
+        }
+      }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Grid connected" },
@@ -187,7 +195,8 @@
       "self_consumption_reserve_limit": { "name": "Battery at reserve limit" },
       "solar_charge_only_limited": { "name": "Solar charge only limited" },
       "backfeed_limited": { "name": "Backfeed limited" },
-      "site_min_power_limited": { "name": "Site minimum power limited" }
+      "site_min_power_limited": { "name": "Site minimum power limited" },
+      "grid_charging": { "name": "Grid charging" }
     },
     "number": {
       "battery_reserve": { "name": "Battery reserve" }
