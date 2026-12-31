@@ -178,7 +178,7 @@ pip install -r requirements-dev.txt
 python3 -m pytest
 ```
 
-`requirements-dev.txt` adds `pytest` and `pytest-homeassistant-custom-component` (a full Home Assistant core install used only for testing) on top of `requirements.txt`.
+`requirements-dev.txt` adds `pytest` and `pytest-homeassistant` (a full Home Assistant core install used only for testing) on top of `requirements.txt`.
 
 ### Releases
 
@@ -204,7 +204,7 @@ custom_components/pypowerwall/
 ├── translations/         # en.json + one file per HA-supported language; no strings.json (Core-only build artifact, unused by custom integrations)
 hacs.json
 tests/
-├── conftest.py            # make_fake_pw() stub + enable_custom_integrations fixture
+├── conftest.py            # make_fake_pw() stub
 ├── test_coordinator.py    # pure unit tests: pypowerwall -> PowerwallData mapping, per-mode kwargs building
 ├── test_config_flow.py    # menu navigation + one success test per connection type
 ├── test_controls.py       # write-action entities/services driven through real HA service calls

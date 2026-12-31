@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from conftest import DIN, make_fake_pw
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.pypowerwall.const import (
     CONF_CONN_TYPE,
@@ -32,17 +32,17 @@ async def test_device_info_reflects_latest_coordinator_data(hass: HomeAssistant)
     entity = PowerwallEntity(coordinator)
 
     assert entity.din == DIN
-    assert entity.device_info["name"] == "Home"
-    assert entity.device_info["sw_version"] == "24.4.0"
-    assert entity.device_info["serial_number"] == DIN
+    assert entity.device_info.name == "Home"
+    assert entity.device_info.sw_version == "24.4.0"
+    assert entity.device_info.serial_number == DIN
 
     # Simulate a firmware update and a site rename on a later poll.
     pw.site_name.return_value = "Lake House"
     pw.version.return_value = "25.1.0"
     await coordinator.async_refresh()
 
-    assert entity.device_info["name"] == "Lake House"
-    assert entity.device_info["sw_version"] == "25.1.0"
+    assert entity.device_info.name == "Lake House"
+    assert entity.device_info.sw_version == "25.1.0"
     # The DIN identifies the physical gateway and must not change.
-    assert entity.device_info["serial_number"] == DIN
+    assert entity.device_info.serial_number == DIN
     assert entity.din == DIN
