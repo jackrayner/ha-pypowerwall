@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 from conftest import make_fake_pw
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.pypowerwall.cloud_energy import (
     CloudEnergyError,
