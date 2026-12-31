@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.2](https://github.com/jackrayner/ha-pypowerwall/compare/0.18.1...0.18.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* read lifetime energy from Tesla's history in Cloud and FleetAPI modes ([#144](https://github.com/jackrayner/ha-pypowerwall/issues/144)) ([080002e](https://github.com/jackrayner/ha-pypowerwall/commit/080002ebc2a700e03809301d33f30cc79f86e580))
+
 ## [0.18.1](https://github.com/jackrayner/ha-pypowerwall/compare/0.18.0...0.18.1) (2026-12-31)
 
 
