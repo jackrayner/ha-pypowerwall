@@ -30,7 +30,7 @@ python3 -m pytest
 python3 -m pytest tests/test_setup.py -v   # single file
 ```
 
-`requirements-dev.txt` pulls in `pytest-homeassistant-custom-component`, which installs a full `homeassistant` core package for the `hass` test fixture, `MockConfigEntry`, etc. — a large, slow install, but the standard way to test HA custom components.
+`requirements-dev.txt` pulls in `pytest-homeassistant`, which installs a full `homeassistant` core package for the `hass` test fixture, `MockConfigEntry`, etc. — a large, slow install, but the standard way to test HA custom components.
 
 `pytest.ini` sets `pythonpath = .` (so `custom_components.pypowerwall...` imports work from `tests/`) and `asyncio_mode = auto` (all `async def test_*` run without `@pytest.mark.asyncio`). `tests/` has no `__init__.py`, so pytest puts it on `sys.path` directly — import the shared test helper as `from conftest import ...`, not a relative `from .conftest import ...`.
 
@@ -40,7 +40,7 @@ There is no way to run this integration standalone outside Home Assistant — it
 
 - `custom_components/pypowerwall/` — the integration itself (manifest, config flow, coordinator, all entity platforms, brand assets, translations). See [`docs/AGENTS-integration.md`](./docs/AGENTS-integration.md) for file-by-file rationale.
 - `hacs.json` — HACS repository metadata (minimum HA version, etc.).
-- `tests/` — pytest suite against `pytest-homeassistant-custom-component`. See [`tests/AGENTS.md`](./tests/AGENTS.md) for how the mocking and test architecture work.
+- `tests/` — pytest suite against `pytest-homeassistant`. See [`tests/AGENTS.md`](./tests/AGENTS.md) for how the mocking and test architecture work.
 
 ## Releases
 

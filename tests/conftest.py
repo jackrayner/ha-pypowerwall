@@ -1,13 +1,6 @@
 from unittest.mock import MagicMock
 
-import pytest
-
 DIN = "1232100-00-E--TG123456789ABC"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    yield
 
 
 def make_fake_pw(**overrides) -> MagicMock:
