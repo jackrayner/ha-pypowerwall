@@ -185,7 +185,17 @@
           "pv_only": "Solar only",
           "never": "Never"
         }
-      }
+      },
+      "active_network": {
+        "name": "Active network",
+        "state": {
+          "wifi": "Wi-Fi",
+          "eth": "Ethernet",
+          "gsm": "Cellular"
+        }
+      },
+      "wifi_signal_strength": { "name": "Wi-Fi signal strength" },
+      "cellular_signal_strength": { "name": "Cellular signal strength" }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Grid connected" },
@@ -196,7 +206,9 @@
       "solar_charge_only_limited": { "name": "Solar charge only limited" },
       "backfeed_limited": { "name": "Backfeed limited" },
       "site_min_power_limited": { "name": "Site minimum power limited" },
-      "grid_charging": { "name": "Grid charging" }
+      "grid_charging": { "name": "Grid charging" },
+      "internet_connectivity": { "name": "Internet connectivity" },
+      "tesla_connectivity": { "name": "Tesla connectivity" }
     },
     "number": {
       "battery_reserve": { "name": "Battery reserve" }

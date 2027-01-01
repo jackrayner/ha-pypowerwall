@@ -182,7 +182,17 @@
           "pv_only": "Solo solare",
           "never": "Mai"
         }
-      }
+      },
+      "active_network": {
+        "name": "Rete attiva",
+        "state": {
+          "wifi": "Wi-Fi",
+          "eth": "Ethernet",
+          "gsm": "Cellulare"
+        }
+      },
+      "wifi_signal_strength": { "name": "Segnale Wi-Fi" },
+      "cellular_signal_strength": { "name": "Segnale cellulare" }
     },
     "binary_sensor": {
       "grid_connected": { "name": "Connesso alla rete" },
@@ -193,7 +203,9 @@
       "solar_charge_only_limited": { "name": "Ricarica solo solare limitata" },
       "backfeed_limited": { "name": "Immissione in rete limitata" },
       "site_min_power_limited": { "name": "Potenza minima del sito limitata" },
-      "grid_charging": { "name": "Carica da rete" }
+      "grid_charging": { "name": "Carica da rete" },
+      "internet_connectivity": { "name": "Connessione a internet" },
+      "tesla_connectivity": { "name": "Connessione a Tesla" }
     },
     "number": {
       "battery_reserve": { "name": "Riserva batteria" }

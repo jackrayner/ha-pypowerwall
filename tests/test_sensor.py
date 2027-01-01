@@ -1,9 +1,11 @@
 from custom_components.pypowerwall.coordinator import PowerwallData
 from custom_components.pypowerwall.sensor import (
+    _active_network,
     _battery_export_power,
     _battery_import_power,
     _grid_export_power,
     _grid_import_power,
+    _signal_strength,
     _trapezoidal_energy_delta_kwh,
     _uptime_seconds,
 )
@@ -203,3 +205,58 @@ class TestUptimeSeconds:
         assert _uptime_seconds(PowerwallData(uptime=None)) is None
         assert _uptime_seconds(PowerwallData(uptime="1 day, 2:03:04")) is None
         assert _uptime_seconds(PowerwallData(uptime="")) is None
+
+
+class TestNetworkSensors:
+    def test_active_network_is_the_interface_with_the_route(self):
+        network = {
+            "wifi": {"active_route": False},
+            "eth": {"active_route": True},
+            "gsm": {"active_route": False},
+        }
+        assert _active_network(PowerwallData(network=network)) == "eth"
+
+    def test_no_route_or_no_status_is_none(self):
+        assert _active_network(PowerwallData(network={"wifi": {"active_route": False}})) is None
+        assert _active_network(PowerwallData()) is None
+
+    def test_signal_strength(self):
+        network = {"gsm": {"enabled": True, "signal_strength_percent": 80}}
+        assert _signal_strength(PowerwallData(network=network), "gsm") == 80
+
+    def test_signal_strength_of_a_disabled_or_missing_interface_is_none(self):
+        network = {"wifi": {"enabled": False, "signal_strength_percent": 0}}
+        assert _signal_strength(PowerwallData(network=network), "wifi") is None
+        assert _signal_strength(PowerwallData(network=network), "gsm") is None
+        assert _signal_strength(PowerwallData(), "wifi") is None
+
+
+class TestNetworkBinarySensors:
+    def _sensor(self, key, network):
+        from unittest.mock import MagicMock
+
+        from custom_components.pypowerwall.binary_sensor import (
+            NETWORK_BINARY_SENSOR_DESCRIPTIONS,
+            PowerwallNetworkBinarySensor,
+        )
+
+        description = next(d for d in NETWORK_BINARY_SENSOR_DESCRIPTIONS if d.key == key)
+        coordinator = MagicMock()
+        coordinator.last_update_success = True
+        coordinator.data = PowerwallData(din="DIN1", network=network)
+        return PowerwallNetworkBinarySensor(coordinator, description)
+
+    def test_reads_the_active_interface(self):
+        network = {
+            "eth": {"active_route": True, "connected_internet": True, "connected_tesla": False},
+            "gsm": {"active_route": False, "connected_internet": True, "connected_tesla": True},
+        }
+        assert self._sensor("internet_connectivity", network).is_on is True
+        assert self._sensor("tesla_connectivity", network).is_on is False
+
+    def test_off_without_an_active_interface(self):
+        network = {"gsm": {"active_route": False, "connected_internet": True}}
+        assert self._sensor("internet_connectivity", network).is_on is False
+
+    def test_unavailable_without_a_status(self):
+        assert self._sensor("internet_connectivity", None).available is False
