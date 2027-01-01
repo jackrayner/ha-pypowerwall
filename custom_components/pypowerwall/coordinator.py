@@ -23,6 +23,7 @@ import pypowerwall
 from .cloud_energy import CloudEnergyError, fetch_lifetime_energy
 from .const import (
     AUTH_CACHE_FILENAMES,
+    BATTERY_CAPACITY_INTERVAL,
     CLOUD_CONN_TYPES,
     CLOUD_ENERGY_REFRESH_INTERVAL,
     CLOUD_ENERGY_RETRY_INTERVAL,
@@ -66,6 +67,7 @@ class PowerwallData:
     grid_charging: bool | None = None
     grid_export: str | None = None
     backup_time_remaining: float | None = None
+    battery_capacity: float | None = None
     grid_power: float | None = None
     solar_power: float | None = None
     battery_power: float | None = None
@@ -169,6 +171,16 @@ def _wh_to_kwh(value: float | None) -> float | None:
     if value is None or value <= 0:
         return None
     return value / 1000
+
+
+def _capacity_kwh(status: object) -> float | None:
+    """The battery's full-pack energy in kWh, from a system_status() payload."""
+    if not isinstance(status, dict):
+        return None
+    value = status.get("nominal_full_pack_energy")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return round(value / 1000, 3)
 
 
 LIFETIME_ENERGY_FIELDS = (
@@ -279,6 +291,8 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         self._last_reconnect = time.monotonic()
         self._cloud_energy: dict[str, float] = {}
         self._next_cloud_energy = 0.0
+        self._battery_capacity: float | None = None
+        self._battery_capacity_read: float | None = None
 
     async def _async_update_data(self) -> PowerwallData:
         try:
@@ -331,6 +345,7 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
         if self.conn_type in CLOUD_CONN_TYPES:
             await self._async_apply_cloud_energy(data)
         _hold_counter_jitter(self.data, data)
+        data.battery_capacity = await self._async_battery_capacity()
         return data
 
     async def _async_apply_cloud_energy(self, data: PowerwallData) -> None:
@@ -354,6 +369,28 @@ class PowerwallDataUpdateCoordinator(DataUpdateCoordinator[PowerwallData]):
                 self._next_cloud_energy = time.monotonic() + CLOUD_ENERGY_REFRESH_INTERVAL
         for name, value in self._cloud_energy.items():
             setattr(data, name, value)
+
+    async def _async_battery_capacity(self) -> float | None:
+        """Full-pack energy, read at most every BATTERY_CAPACITY_INTERVAL seconds.
+
+        Every mode's system_status() reports it (TEDAPI from the gateway's status,
+        Cloud and FleetAPI from Tesla's site data). The last value is kept between
+        reads, and a failed or empty read keeps it too without failing the poll.
+        """
+        now = time.monotonic()
+        last = self._battery_capacity_read
+        if last is not None and now - last < BATTERY_CAPACITY_INTERVAL:
+            return self._battery_capacity
+        self._battery_capacity_read = now
+        try:
+            status = await self.hass.async_add_executor_job(self.pw.system_status)
+        except Exception:  # noqa: BLE001 - pypowerwall raises plain Exception on failures
+            _LOGGER.debug("Reading the battery capacity failed", exc_info=True)
+            return self._battery_capacity
+        capacity = _capacity_kwh(status)
+        if capacity is not None:
+            self._battery_capacity = capacity
+        return self._battery_capacity
 
 
 def _cloud_auth_email(authpath: str) -> str | None:
